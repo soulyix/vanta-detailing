@@ -13,7 +13,7 @@
     admin.hidden = !isAdmin;
     siteCSS.media = isAdmin ? 'not all' : 'all';
     adminCSS.media = isAdmin ? 'all' : 'not all';
-    document.title = isAdmin ? 'VANTA — управление демо-сайтом' : 'VANTA Detailing — автомобильный уход в Алматы';
+    document.title = isAdmin ? 'VANTA - управление сайтом' : 'VANTA Detailing';
     window.dispatchEvent(new Event(isAdmin ? 'vanta:admin' : 'vanta:site'));
     if (previous !== undefined || isAdmin) window.scrollTo({top: 0, behavior: 'instant'});
     previous = isAdmin;
