@@ -762,17 +762,67 @@
       el.setAttribute('aria-label', t(el.dataset.i18nLabel));
     });
 
-    // Update language switcher
-    const langBtns = document.querySelectorAll('[data-lang-btn]');
-    langBtns.forEach(btn => {
-      const lang = btn.getAttribute('data-lang-btn');
-      btn.classList.toggle('active', lang === currentLang);
-      btn.setAttribute('aria-pressed', lang === currentLang);
-    });
+    updateSwitcher(currentLang);
 
     // Update html lang
     document.documentElement.lang = currentLang === 'kk' ? 'kk' : 'ru';
   }
+
+  function updateSwitcher(lang) {
+    const switcher = document.querySelector('[data-lang-switcher]');
+    if (!switcher) return;
+    switcher.dataset.selected = lang;
+    switcher.querySelectorAll('[data-lang-btn]').forEach(btn => {
+      const active = btn.dataset.langBtn === lang;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active);
+    });
+  }
+
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let fades = [];
+
+  function fadeText(out, resume = false) {
+    const groups = document.querySelectorAll(`
+      .nav-link, .nav-city, .nav-cta span, .hero-copy, .hero-photo-label span, .hero-bottom,
+      .about-layout > div:last-child, .approach-strip, .section-head, .service-list,
+      .service-caption span, .builder-controls, .map-head, #mapHint, .package-buttons, #zoneDescription,
+      .builder-total, .filter-row, .work-info, .comparison-copy, .compare-tag, .compare-view figcaption,
+      .process-list, .reviews-faq, .contact-card, #booking, .footer-inner
+    `);
+    const visible = Array.from(groups).filter(el => {
+      const rect = el.getBoundingClientRect();
+      return rect.bottom > 0 && rect.top < innerHeight && rect.width;
+    });
+    const starts = visible.map(el => out || resume ? getComputedStyle(el).opacity : 0);
+    fades.forEach(animation => animation.cancel());
+    fades = visible.map((el, i) => el.animate(
+      [{ opacity: starts[i] }, { opacity: out ? 0 : 1 }],
+      { duration: out ? 145 : 265, easing: out ? 'ease-in' : 'ease-out', fill: out ? 'forwards' : 'none' }
+    ));
+    return Promise.all(fades.map(animation => animation.finished)).then(
+      () => true,
+      () => false
+    );
+  }
+
+  async function changeLanguage(lang) {
+    updateSwitcher(lang);
+    const animate = !reduced.matches && Element.prototype.animate;
+    if (lang === currentLang) {
+      if (animate) await fadeText(false, true);
+      return;
+    }
+    if (animate && !(await fadeText(true))) return;
+    setLang(lang);
+    window.dispatchEvent(new CustomEvent('vanta:langchange', { detail: { lang } }));
+    if (animate && !reduced.matches) await fadeText(false);
+    else fades.forEach(animation => animation.cancel());
+  }
+
+  reduced.addEventListener('change', () => {
+    if (reduced.matches) fades.forEach(animation => animation.finish());
+  });
 
   function initLanguageSwitcher() {
     const container = document.querySelector('[data-lang-switcher]');
@@ -789,15 +839,11 @@
       >${translations[lang].lang[lang]}</button>
     `).join('');
 
+    updateSwitcher(currentLang);
     container.addEventListener('click', e => {
       const btn = e.target.closest('[data-lang-btn]');
-      if (!btn) return;
-      const lang = btn.getAttribute('data-lang-btn');
-      if (lang === currentLang) return;
-      setLang(lang);
-      translatePage();
-      // Trigger custom event for dynamic content updates
-      window.dispatchEvent(new CustomEvent('vanta:langchange', { detail: { lang } }));
+      if (!btn || btn.dataset.langBtn === container.dataset.selected) return;
+      changeLanguage(btn.dataset.langBtn);
     });
   }
 

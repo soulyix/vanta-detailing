@@ -103,12 +103,31 @@
 }
 
 .lang-switcher {
+  position: relative;
+  isolation: isolate;
   padding: 2px;
   border-radius: 24px;
   background: var(--tint);
 }
 
+.lang-switcher::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 2px auto 2px 2px;
+  width: calc(50% - 2px);
+  background: var(--ink);
+  border-radius: inherit;
+  transition: transform .4s cubic-bezier(.22, 1, .3, 1), background-color .28s var(--ease);
+}
+
+.lang-switcher[data-selected="kk"]::before {
+  transform: translateX(100%);
+}
+
 .nav .lang-btn {
+  background: transparent;
+  transition: color .22s ease, transform .16s var(--ease);
   width: 48px;
   height: 40px;
   font-size: 12px;
@@ -117,7 +136,6 @@
 }
 
 .nav .lang-btn.active {
-  background: var(--ink);
   color: var(--surface);
 }
 
@@ -131,6 +149,8 @@
 .nav .menu-btn:hover {
   background-color: color-mix(in srgb, var(--ink) 13%, transparent);
 }
+
+.nav-right .nav-cta { min-width: 156px; }
 
 .nav-cta {
   min-height: 44px;
@@ -782,7 +802,7 @@
   font-size: 13px;
   font-family: var(--font-body);
   font-weight: 500;
-  transition: background .18s var(--ease), border-color .18s var(--ease), color .18s var(--ease);
+  transition: background .18s var(--ease), border-color .18s var(--ease), color .18s var(--ease), scale .14s var(--ease);
 }
 
 .package-buttons button[aria-pressed=true],
@@ -1017,7 +1037,7 @@
   font-weight: 550;
   line-height: 1.3;
   text-align: left;
-  transition: background .2s, border-color .2s;
+  transition: background .2s, border-color .2s, scale .14s var(--ease);
 }
 
 .compare-options img {
@@ -2102,18 +2122,142 @@ html:has(.project-dialog[open]) {
   cursor: not-allowed;
 }
 
-.hero-copy {
-  animation: hero-in .38s var(--ease) both;
+@media (prefers-reduced-motion: reduce) {
+  :root, #siteView, #siteView *, #siteView *::before, #siteView *::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }
 
-@keyframes hero-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+}
+
+@keyframes settle {
+  from { scale: 1.14; }
+}
+
+@keyframes uncover {
+  from { clip-path: inset(0 100% 0 0 round 14px); }
+  to { clip-path: inset(0 round 14px); }
+}
+
+@keyframes lift {
+  from { opacity: 0; transform: translateY(clamp(26px, 3vw, 44px)); }
+}
+
+@keyframes headline {
+  from { clip-path: inset(-5% 0 105%); transform: translateY(26px); }
+  to { clip-path: inset(-5% 0 -5%); transform: none; }
+}
+
+@keyframes draw-line {
+  from { transform: scaleX(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-copy > *, .hero-bottom, .hero-photo-label {
+    animation: lift .62s var(--ease) backwards;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+
+  .hero h1 { animation: headline .72s .06s var(--ease) backwards; }
+  .hero-description { animation-delay: .19s; }
+  .hero .actions { animation-delay: .27s; }
+  .hero-note, .hero-bottom, .hero-photo-label { animation-delay: .36s; }
+  .hero-figure { animation: uncover .86s cubic-bezier(.65, 0, .15, 1); }
+  .hero-figure img { animation: settle 1.15s var(--ease); }
+
+  .awaiting:not(:focus-within) { opacity: 0; }
+  .entered { animation: lift .66s var(--ease) var(--delay) backwards; }
+  .entered:is(.section-head, .work-card) { animation: none; }
+
+  .entered:is(.section-head, .comparison-copy) h2,
+  .about-layout .entered h2 {
+    animation: headline .72s var(--ease) var(--delay) backwards;
+  }
+
+  .section-head.entered .section-label,
+  .section-head.entered > p,
+  .work-card.entered .work-info {
+    animation: rise .5s var(--ease) var(--delay) backwards;
+  }
+
+  .section-head.entered > p { animation-delay: calc(var(--delay) + .14s); }
+  .work-card.entered .work-info { animation-delay: calc(var(--delay) + .26s); }
+
+  .entered:is(.studio-photo, .service-visual, .compare-view),
+  .work-card.entered .work-image {
+    animation: uncover .82s cubic-bezier(.55, 0, .15, 1) var(--delay) backwards;
+  }
+
+  .studio-photo.entered img, .work-card.entered img {
+    animation: settle 1.05s var(--ease) var(--delay) backwards;
+  }
+
+  .process-list .entered > span::after {
+    transform-origin: left;
+    animation: draw-line .55s calc(var(--delay) + .18s) var(--ease) backwards;
+  }
+
+  .entered:focus-within, .entered:focus-within * { animation-duration: .01ms; animation-delay: 0s; }
+
+  .hero-bottom a, .service-index, .service-toggle > span:last-child {
+    transition: transform .32s var(--ease);
+  }
+
+  .service-toggle[aria-expanded=true] .service-index { transform: translateX(5px); }
+  .service-toggle[aria-expanded=true] > span:last-child { transform: rotate(180deg); }
+
+  .nav-link::after {
+    content: "";
+    position: absolute;
+    inset: auto 16px 6px;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform .28s var(--ease);
+  }
+
+  .nav-link:is(:hover, :focus-visible)::after { transform: scaleX(1); }
+  .hero-bottom a:hover { transform: translateY(4px); }
+
+  .faq-list details[open] p {
+    animation: rise .26s var(--ease);
+  }
+
+  .photo-nav button { transition: background-color .18s, scale .14s var(--ease); }
+  @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+    .faq-list details::details-content {
+      interpolate-size: allow-keywords;
+      overflow: clip;
+      block-size: 0;
+      transition: block-size .26s var(--ease), content-visibility .26s allow-discrete;
+    }
+
+    .faq-list details[open]::details-content { block-size: auto; }
+  }
+
+  .service-toggle { transition: color .2s var(--ease); }
+  .compare-options img { transition: scale .32s var(--ease); }
+  .project-photos { overflow: hidden; }
+
+  :is(.filter-btn, .package-buttons button, .compare-options button, .photo-nav button):active {
+    scale: .97;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .hero-figure img, .studio-photo img, .service-visual img {
+    transition: scale .6s var(--ease);
+  }
+
+  :is(.hero-figure, .studio-photo, .service-visual):hover img { scale: 1.035; }
+  .compare-options button:hover img { scale: 1.06; }
+
+  .btn:not(:disabled, .disabled):hover:not(:active),
+  .review-controls button:hover:not(:active) {
+    transform: translateY(-2px);
   }
 }
 

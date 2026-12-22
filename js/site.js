@@ -4,6 +4,62 @@
   const $ = id => document.getElementById(id);
   const t = (path) => window.I18n?.t?.(path) ?? path;
 
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const running = new Set();
+
+  function enter(element, transform, duration = 300, delay = 0, opacity = 0) {
+    if (reducedMotion.matches || !element?.animate) return;
+    for (const previous of element.getAnimations()) {
+      if (running.has(previous)) previous.cancel();
+    }
+    const animation = element.animate(
+      [{ opacity, transform }, { opacity: 1, transform: 'none' }],
+      { duration, delay, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards' }
+    );
+    running.add(animation);
+    animation.onfinish = animation.oncancel = () => running.delete(animation);
+  }
+
+  reducedMotion.addEventListener('change', () => {
+    if (reducedMotion.matches) running.forEach(animation => animation.cancel());
+  });
+
+  const reveals = window.IntersectionObserver && new IntersectionObserver(entries => {
+    let previousGroup;
+    let delay = 0;
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) continue;
+      reveals.unobserve(target);
+      target.classList.remove('awaiting');
+      if (reducedMotion.matches || target.matches(':focus-within')) continue;
+      const group = target.parentElement;
+      delay = group === previousGroup ? Math.min(delay + 85, 255) : 0;
+      previousGroup = group;
+      target.style.setProperty('--delay', delay + 'ms');
+      target.classList.add('entered');
+      setTimeout(() => {
+        target.classList.remove('entered');
+        target.style.removeProperty('--delay');
+      }, 1100 + delay);
+    }
+  }, { rootMargin: '0px 0px -32px' });
+
+  function watchReveals(elements) {
+    if (!reveals || reducedMotion.matches) return;
+    for (const element of elements) {
+      element.classList.add('awaiting');
+      reveals.observe(element);
+    }
+  }
+
+  function revealSections() {
+    watchReveals(document.querySelectorAll(`
+      .section-head, .studio-photo, .about-layout > div:last-child, .approach-strip > div,
+      .service-list, .service-visual, .builder-controls, .builder-map, .comparison-copy,
+      .compare-view, .process-list li, .reviews-faq > div, .contact-card, #booking
+    `));
+  }
+
   let data = load();
   let currentService = null;
   let filter = '';
@@ -72,22 +128,45 @@
       return `<div class="service-item"><button class="service-toggle" data-service="${esc(x.id)}" aria-expanded="${x.id === currentService}" aria-controls="service-${esc(x.id)}"><span class="service-index">${String(i + 1).padStart(2, '0')}</span><span class="service-name">${esc(tr.name)}</span><span class="service-price">${t('common.startingPrice').replace('{price}', money(x.price))}</span><span aria-hidden="true">${x.id === currentService ? '−' : '+'}</span></button><div class="service-detail" id="service-${esc(x.id)}" ${x.id === currentService ? '' : 'hidden'}><p>${esc(tr.description)}</p><button class="text-link" style="background:none;padding:0" data-add="${esc(x.id)}">${t('services.addToCalc')}</button></div></div>`;
     }).join('') || `<p class="empty">${t('common.none')}</p>`;
 
-    if (s) {
-      const tr = getServiceTranslation(s);
-      $('serviceVisual').innerHTML = `<img src="${image(s.image)}" alt="${t('common.demo')}: ${esc(tr.name)}" loading="lazy"><div class="service-caption"><span>${esc(tr.category)} / ${esc(tr.name)}</span><span>${esc(tr.duration)}</span></div>`;
-    } else {
-      $('serviceVisual').innerHTML = `<div class="service-caption">${t('common.none')}</div>`;
+    showService(s);
+  }
+
+  function showService(service) {
+    const visual = $('serviceVisual');
+    if (!service) {
+      visual.innerHTML = `<div class="service-caption">${t('common.none')}</div>`;
+      return;
     }
-    attachImageFallback();
+    if (!visual.querySelector('img')) {
+      visual.innerHTML = '<img loading="lazy"><div class="service-caption"><span></span><span></span></div>';
+    }
+    const tr = getServiceTranslation(service);
+    const photo = visual.querySelector('img');
+    const src = rawImage(service.image);
+    if (photo.getAttribute('src') !== src) photo.src = src;
+    photo.alt = `${t('common.demo')}: ${tr.name}`;
+    const [name, duration] = visual.querySelectorAll('.service-caption span');
+    name.textContent = `${tr.category} / ${tr.name}`;
+    duration.textContent = tr.duration;
+    attachImageFallback(visual);
   }
 
   $('serviceList').addEventListener('click', e => {
     const t = e.target.closest('[data-service]');
     const a = e.target.closest('[data-add]');
-    if (t) {
+    if (t && currentService !== t.dataset.service) {
       currentService = t.dataset.service;
-      renderServices();
-      $('serviceList').querySelector(`[data-service="${CSS.escape(currentService)}"]`)?.focus();
+      for (const button of $('serviceList').querySelectorAll('[data-service]')) {
+        const active = button === t;
+        button.setAttribute('aria-expanded', active);
+        button.lastElementChild.textContent = active ? '−' : '+';
+        button.nextElementSibling.hidden = !active;
+      }
+      showService(activeServices().find(service => service.id === currentService));
+      enter(document.querySelector('.service-detail:not([hidden])'), 'translateY(-7px)');
+      enter(document.querySelector('.service-visual img'), 'scale(1.045)', 420, 0, .5);
+      enter(document.querySelector('.service-caption'), 'translateY(10px)');
+      t.focus();
     }
     if (a) {
       selected.add(a.dataset.add);
@@ -242,7 +321,12 @@
       ppf ? `${t('calc.chosen')} ${zones.size} · ${money(filmPrice)}` : t('calc.zoneDescDefault');
 
     const total = lines.reduce((n, l) => n + l.price, 0);
-    $('totalPrice').textContent = money(total);
+    const price = $('totalPrice');
+    const formatted = money(total);
+    if (price.textContent !== formatted) {
+      price.textContent = formatted;
+      enter(price, 'translateY(6px)', 220, 0, .55);
+    }
     $('selectedSummary').innerHTML = lines.map(l => `
       <div class="summary-line">
         <span>${esc(l.name)}${l.details ? `<small>${esc(packageInfo?.description || l.details)}</small>` : ''}</span>
@@ -322,7 +406,7 @@
   const grid = $('workGrid');
   const dlg = $('projectDialog');
 
-  function renderWorks() {
+  function renderWorks(translating) {
     const categories = new Map([['', { label: t('works.filterAll'), count: data.projects.length }]]);
     for (const project of data.projects) {
       const key = project.category;
@@ -336,10 +420,20 @@
       `<button class="filter-btn" data-filter="${esc(key)}" aria-pressed="${key === filter}">${esc(label)} <span>${count}</span></button>`
     ).join('');
     dlg.querySelector('[data-close]').setAttribute('aria-label', t('common.close'));
-    renderCards();
+    if (translating) {
+      for (const card of grid.children) {
+        const project = data.projects.find(p => p.id === card.dataset.project);
+        const tr = getProjectTranslation(project);
+        card.querySelector('.work-name').textContent = tr.name;
+        card.querySelector('.work-service').textContent = tr.service;
+      }
+    } else {
+      renderCards();
+    }
   }
 
-  function renderCards() {
+  function renderCards(filtered = false) {
+    if (reveals) for (const card of grid.children) reveals.unobserve(card);
     const list = data.projects.filter(p => !filter || p.category === filter);
     grid.innerHTML = list.map(p => {
       const tr = getProjectTranslation(p);
@@ -353,6 +447,7 @@
       </button>`;
     }).join('');
     attachImageFallback(grid);
+    if (!filtered) watchReveals(grid.children);
   }
 
   filters.addEventListener('click', e => {
@@ -360,13 +455,10 @@
     if (!button || button.dataset.filter === filter) return;
     filter = button.dataset.filter;
     for (const item of filters.children) item.setAttribute('aria-pressed', item === button);
-    renderCards();
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      [...grid.children].forEach((card, i) => card.animate(
-        [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }],
-        { duration: 360, delay: Math.min(i, 6) * 45, easing: 'ease-out', fill: 'backwards' }
-      ));
-    }
+    renderCards(true);
+    [...grid.children].forEach((card, i) =>
+      enter(card, 'translateY(12px)', 360, Math.min(i, 4) * 45)
+    );
   });
 
   grid.addEventListener('click', e => {
@@ -404,6 +496,7 @@
     const next = (current + step + photos.length) % photos.length;
     photos[current].hidden = true;
     photos[next].hidden = false;
+    enter(photos[next], `translateX(${step * 3}%) scale(1.03)`, 320, 0, .5);
     dlg.querySelector('.photo-nav span').textContent = `${next + 1} / ${photos.length}`;
   }
 
@@ -456,6 +549,7 @@
     if (activeExample === button) return;
     range.value = 50;
     showExample(button);
+    enter(frame, 'scale(.99)', 280, 0, .6);
   }));
   range.addEventListener('input', updateDivider);
 
@@ -474,8 +568,15 @@
     $('prevReview').disabled = $('nextReview').disabled = list.length < 2;
   }
 
-  $('prevReview').addEventListener('click', () => { reviewIndex--; renderReview(); });
-  $('nextReview').addEventListener('click', () => { reviewIndex++; renderReview(); });
+  function changeReview(step) {
+    reviewIndex += step;
+    renderReview();
+    enter(document.querySelector('.review-quote'), `translateX(${step * 14}px)`);
+    enter(document.querySelector('.review-person'), 'translateY(6px)', 240, 55);
+  }
+
+  $('prevReview').addEventListener('click', () => changeReview(-1));
+  $('nextReview').addEventListener('click', () => changeReview(1));
 
   function renderFaq() {
     $('faqList').innerHTML = data.faqs.map(f => {
@@ -691,7 +792,7 @@
   });
   matchMedia('(max-width: 1040px)').addEventListener('change', () => setMenu(false));
 
-  function render() {
+  function render(translating = false) {
     nav.setAttribute('aria-label', t('nav.label'));
     header.querySelector('.brand').setAttribute('aria-label', 'VANTA Detailing, ' + t('nav.home'));
     header.querySelector('[data-lang-switcher]').setAttribute('aria-label', t('nav.language'));
@@ -700,16 +801,52 @@
     renderServices();
     renderCalculator();
     renderBooking();
-    renderWorks();
+    renderWorks(translating);
     renderReview();
-    renderFaq();
+    if (translating && data.faqs.length) {
+      $('faqList').querySelectorAll('details').forEach((item, i) => {
+        const tr = getFaqTranslation(data.faqs[i]);
+        item.querySelector('summary').textContent = tr.q;
+        item.querySelector('p').textContent = tr.a;
+      });
+    } else {
+      renderFaq();
+    }
     window.I18n?.translatePage?.();
   }
 
   window.addEventListener('storage', e => { if (e.key === KEY || e.key === null) { data = load(); render(); } });
   window.addEventListener('pageshow', e => { if (e.persisted) { data = load(); render(); } });
   window.addEventListener('vanta:site', () => { data = load(); render(); });
-  window.addEventListener('vanta:langchange', () => { render(); });
+  window.addEventListener('vanta:langchange', () => {
+    const photos = Array.from(document.querySelectorAll('.hero-figure, .studio-photo, .service-visual, .work-image, .compare-frame'));
+    const positions = photos.map(el => el.getBoundingClientRect());
+    const center = innerHeight / 2;
+    const centeredPhoto = positions.findIndex(rect => rect.top <= center && rect.bottom >= center);
+    const blocks = document.querySelectorAll('.process-list li, .service-list, .builder, .reviews-faq, #booking');
+    const centeredBlock = Array.from(blocks).find(block => {
+      const rect = block.getBoundingClientRect();
+      return rect.top <= center && rect.bottom >= center;
+    });
+    const sections = document.querySelectorAll('#main > section, .footer-inner');
+    const anchor = photos[centeredPhoto] || centeredBlock ||
+      Array.from(sections).find(section => section.getBoundingClientRect().bottom > center);
+    const top = anchor?.getBoundingClientRect().top;
+    const keepPosition = anchor && scrollY > 0;
+    render(true);
+    if (keepPosition) {
+      window.scrollBy({ top: anchor.getBoundingClientRect().top - top, behavior: 'instant' });
+    }
+    if (reducedMotion.matches) return;
+    const offsets = photos.map((el, i) => positions[i].top - el.getBoundingClientRect().top);
+    photos.forEach((photo, i) => {
+      const rect = positions[i];
+      if (rect.bottom > 0 && rect.top < innerHeight && Math.abs(offsets[i]) > 1) {
+        enter(photo, `translateY(${offsets[i]}px)`, 340, 0, 1);
+      }
+    });
+  });
 
   render();
+  revealSections();
 })();
