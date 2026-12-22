@@ -311,11 +311,11 @@
     const q = updateTotal();
     if (!q.lines.length) { e.preventDefault(); return; }
     quote = q;
-    const form = $('booking');
-    form.elements.services.value = q.lines.map(l => l.details ? l.name + ' — ' + l.details : l.name).join('; ');
-    form.elements.car.value = $('vehicleModel').value.trim() || $('vehicleType').selectedOptions[0].textContent;
-    $('bookingQuote').hidden = false;
-    $('bookingQuote').textContent = `${t('contact.quotePrefix')}${money(q.total)}`;
+    choices.clear();
+    selected.forEach(id => choices.add(id));
+    inputs.services.value = '';
+    inputs.car.value = $('vehicleModel').value.trim() || $('vehicleType').selectedOptions[0].textContent;
+    renderBooking();
   });
 
   const filters = $('workFilters');
@@ -484,29 +484,184 @@
     }).join('') || `<p class="empty">${t('common.none')}</p>`;
   }
 
-  $('booking').elements.services.addEventListener('input', () => { quote = null; $('bookingQuote').hidden = true; });
-  $('booking').elements.car.addEventListener('input', () => { quote = null; $('bookingQuote').hidden = true; });
+  const booking = $('booking');
+  const done = $('bookingDone');
+  const choices = new Set();
+  const inputs = booking.elements;
+  const requiredFields = ['car', 'date', 'name', 'phone'];
 
-  $('booking').addEventListener('submit', e => {
+  const calendar = $('bookingCalendar');
+  const dateButton = $('dateButton');
+  let month;
+
+  function localDate(date) {
+    const pad = n => String(n).padStart(2, '0');
+    return [date.getFullYear(), pad(date.getMonth() + 1), pad(date.getDate())].join('-');
+  }
+
+  const today = () => localDate(new Date());
+
+  function formatBookingDate(value) {
+    if (!value) return t('contact.dateFormat');
+    if (document.documentElement.lang === 'kk') {
+      const [year, monthNumber, day] = value.split('-');
+      return Number(day) + ' ' + t('contact.months').split(' ')[monthNumber - 1] + ' ' + year;
+    }
+    return new Date(value + 'T12:00').toLocaleDateString(document.documentElement.lang, {
+      day: 'numeric', month: 'long', year: 'numeric'
+    });
+  }
+
+  function showBookingDate() {
+    $('dateDisplay').textContent = formatBookingDate(inputs.date.value);
+    dateButton.classList.toggle('has-date', !!inputs.date.value);
+  }
+
+  function renderMonth() {
+    const lang = document.documentElement.lang;
+    const first = localDate(month);
+    const min = today();
+    $('monthTitle').textContent = lang === 'kk'
+      ? t('contact.months').split(' ')[month.getMonth()] + ' ' + month.getFullYear()
+      : month.toLocaleDateString(lang, { month: 'long', year: 'numeric' });
+    $('prevMonth').disabled = first <= min;
+    $('prevMonth').setAttribute('aria-label', t('contact.prevMonth'));
+    $('nextMonth').setAttribute('aria-label', t('contact.nextMonth'));
+    $('calendarClose').setAttribute('aria-label', t('common.close'));
+    const weekday = new Intl.DateTimeFormat(lang, { weekday: 'short' });
+    const labels = lang === 'kk' ? t('contact.weekdays').split(' ') : null;
+    const cells = Array.from({length: 7}, (_, i) =>
+      `<span aria-hidden="true">${labels ? labels[i] : weekday.format(new Date(2024, 0, i + 1))}</span>`);
+    const offset = (month.getDay() + 6) % 7;
+    const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+    for (let day = 1; day <= days; day++) {
+      const value = first.slice(0, 8) + String(day).padStart(2, '0');
+      cells.push(`<button type="button" data-day="${value}" aria-label="${esc(formatBookingDate(value))}"
+        aria-pressed="${inputs.date.value === value}" ${value < min ? 'disabled' : ''}
+        ${value === min ? 'aria-current="date"' : ''}
+        ${day === 1 ? 'style="grid-column:' + (offset + 1) + '"' : ''}>${day}</button>`);
+    }
+    $('monthDays').innerHTML = cells.join('');
+  }
+
+  dateButton.onclick = () => {
+    const selectedDate = inputs.date.value;
+    month = new Date((selectedDate > today() ? selectedDate : today()) + 'T12:00');
+    month.setDate(1);
+    renderMonth();
+    calendar.showModal();
+    calendar.querySelector('[aria-pressed=true]:enabled, [aria-current=date]:enabled')?.focus();
+  };
+  function shiftMonth(step) {
+    month.setMonth(month.getMonth() + step);
+    renderMonth();
+    if ($('prevMonth').disabled) $('nextMonth').focus();
+  }
+  $('prevMonth').onclick = () => shiftMonth(-1);
+  $('nextMonth').onclick = () => shiftMonth(1);
+  $('calendarClose').onclick = () => calendar.close();
+  function selectDate(value) {
+    if (value && value < today()) return renderMonth();
+    inputs.date.value = value;
+    showBookingDate();
+    validateField(inputs.date);
+    calendar.close();
+  }
+  $('monthDays').onclick = e => {
+    if (e.target.dataset.day) selectDate(e.target.dataset.day);
+  };
+  $('chooseToday').onclick = () => selectDate(today());
+  $('clearDate').onclick = () => selectDate('');
+  calendar.onclick = e => {
+    if (e.target === calendar && !calendar.matches(':hover')) calendar.close();
+  };
+
+  function validateField(field) {
+    const invalid = field.name === 'date'
+      ? field.value && field.value < today()
+      : !field.value.trim();
+    (field === inputs.date ? dateButton : field).setAttribute('aria-invalid', invalid ? 'true' : 'false');
+    $(field.name + 'Hint').textContent = invalid ? t('contact.' + field.name + 'Error') : '';
+    return !invalid;
+  }
+
+  function bookingTotal() {
+    const services = activeServices().filter(s => choices.has(s.id));
+    const lines = quote?.lines || services.map(s => ({name: getServiceTranslation(s).name, price: Number(s.price)}));
+    const extra = inputs.services.value.trim();
+    const total = extra || !lines.length ? null : lines.reduce((sum, line) => sum + line.price, 0);
+    const names = lines.map(l => l.details ? l.name + ' — ' + l.details : l.name);
+    if (extra) names.push(extra);
+    const hint = quote ? t('contact.imported') : t('contact.base');
+    $('bookingDetails').textContent = quote ? names.slice(0, lines.length).join(' · ') : '';
+    const summary = `<span>${t('contact.estimate')}</span>
+      <b>${total === null ? t('contact.unknown') : money(total)}</b>
+      ${total === null ? '' : `<small>${hint}</small>`}`;
+    if ($('bookingQuote').innerHTML !== summary) $('bookingQuote').innerHTML = summary;
+    return { services: names.join('; '), total };
+  }
+
+  function renderBooking() {
+    showBookingDate();
+    inputs.services.setAttribute('aria-label', t('contact.extra'));
+    const services = activeServices();
+    for (const id of choices) {
+      if (!services.some(s => s.id === id)) {
+        choices.delete(id);
+        quote = null;
+      }
+    }
+    $('bookingOptions').innerHTML = services.map(s => `<label>
+      <input type="checkbox" value="${esc(s.id)}" ${choices.has(s.id) ? 'checked' : ''}>
+      <span>${esc(getServiceTranslation(s).name)}</span></label>`).join('');
+    for (const key of requiredFields) {
+      if ((key === 'date' ? dateButton : inputs[key]).getAttribute('aria-invalid') === 'true') validateField(inputs[key]);
+    }
+    bookingTotal();
+  }
+
+  $('bookingOptions').addEventListener('change', ({target}) => {
+    if (target.checked) choices.add(target.value);
+    else choices.delete(target.value);
+    quote = null;
+    bookingTotal();
+  });
+  booking.addEventListener('input', ({target}) => {
+    if (target === inputs.car) quote = null;
+    if (target === inputs.car || target === inputs.services) bookingTotal();
+    if (target.getAttribute('aria-invalid') === 'true') validateField(target);
+  });
+  booking.addEventListener('focusout', ({target, relatedTarget}) => {
+    // Submit validates the whole form. Avoid moving the button during a click.
+    if (relatedTarget?.type === 'submit') return;
+    if (requiredFields.includes(target.name)) validateField(target);
+  });
+
+  done.querySelector('button').onclick = () => done.close();
+  booking.addEventListener('submit', e => {
     e.preventDefault();
-    const form = e.currentTarget;
-    const fields = Object.fromEntries(new FormData(form));
-    const message = $('formMessage');
-    if (!fields.name.trim() || !fields.phone.trim() || !fields.car.trim()) {
-      message.textContent = t('contact.errorMsg');
+    const invalid = requiredFields.map(key => inputs[key]).filter(field => !validateField(field));
+    if (invalid.length) {
+      (invalid[0] === inputs.date ? dateButton : invalid[0]).focus();
       return;
     }
+    const fields = Object.fromEntries(new FormData(booking));
+    const estimate = bookingTotal();
     const fresh = load();
-    fresh.requests.unshift({ ...fields, id: uid(), total: quote?.total ?? null, status: 'Новая', created: new Date().toISOString(), demo: true });
+    fresh.requests.unshift({ ...fields, ...estimate, id: uid(), status: 'Новая', created: new Date().toISOString(), demo: true });
     if (!save(fresh)) {
-      message.textContent = t('contact.storageError');
+      $('formMessage').textContent = t('contact.storageError');
       return;
     }
     data = fresh;
+    $('formMessage').textContent = '';
+    done.querySelector('p').textContent = t(Vanta.sessionOnly ? 'contact.sessionMsg' : 'contact.local');
+    done.querySelector('strong').textContent = [fields.car, fields.date && formatBookingDate(fields.date), estimate.total !== null && money(estimate.total)].filter(Boolean).join(' · ');
     quote = null;
-    form.reset();
-    $('bookingQuote').hidden = true;
-    message.textContent = Vanta.sessionOnly ? t('contact.sessionMsg') : t('contact.successMsg');
+    choices.clear();
+    booking.reset();
+    renderBooking();
+    done.showModal();
   });
 
   const nav = $('navlinks'), menu = $('menuToggle');
@@ -544,6 +699,7 @@
     setSettings();
     renderServices();
     renderCalculator();
+    renderBooking();
     renderWorks();
     renderReview();
     renderFaq();
