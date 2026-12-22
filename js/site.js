@@ -69,7 +69,7 @@
 
     $('serviceList').innerHTML = services.map((x, i) => {
       const tr = getServiceTranslation(x);
-      return `<div class="service-item"><button class="service-toggle" data-service="${esc(x.id)}" aria-expanded="${x.id === currentService}" aria-controls="service-${esc(x.id)}"><span class="service-index">${String(i + 1).padStart(2, '0')}</span><span class="service-name">${esc(tr.name)}</span><span class="service-price">${t('common.from')} ${money(x.price)}</span><span aria-hidden="true">${x.id === currentService ? '−' : '+'}</span></button><div class="service-detail" id="service-${esc(x.id)}" ${x.id === currentService ? '' : 'hidden'}><p>${esc(tr.description)}</p><button class="text-link" style="background:none;padding:0" data-add="${esc(x.id)}">${t('services.addToCalc')}</button></div></div>`;
+      return `<div class="service-item"><button class="service-toggle" data-service="${esc(x.id)}" aria-expanded="${x.id === currentService}" aria-controls="service-${esc(x.id)}"><span class="service-index">${String(i + 1).padStart(2, '0')}</span><span class="service-name">${esc(tr.name)}</span><span class="service-price">${t('common.startingPrice').replace('{price}', money(x.price))}</span><span aria-hidden="true">${x.id === currentService ? '−' : '+'}</span></button><div class="service-detail" id="service-${esc(x.id)}" ${x.id === currentService ? '' : 'hidden'}><p>${esc(tr.description)}</p><button class="text-link" style="background:none;padding:0" data-add="${esc(x.id)}">${t('services.addToCalc')}</button></div></div>`;
     }).join('') || `<p class="empty">${t('common.none')}</p>`;
 
     if (s) {
@@ -466,7 +466,7 @@
     if (r) {
       const tr = getReviewTranslation(r);
       const stars = '★'.repeat(Math.min(5, Math.max(0, Number(r.rating) || 0))) + '☆'.repeat(5 - Math.min(5, Math.max(0, Number(r.rating) || 0)));
-      $('reviewBlock').innerHTML = `<div class="review-stars" aria-label="${Number(r.rating)} ${t('common.from')} 5">${stars}</div><p class="review-quote">«${esc(tr.text)}»</p><div class="review-person">${esc(tr.name)} <span class="muted">/ ${esc(tr.car)} · ${t('common.demo')}</span></div>`;
+      $('reviewBlock').innerHTML = `<div class="review-stars" aria-label="${t('common.rating').replace('{score}', Number(r.rating))}">${stars}</div><p class="review-quote">«${esc(tr.text)}»</p><div class="review-person">${esc(tr.name)} <span class="muted">/ ${esc(tr.car)} · ${t('common.demo')}</span></div>`;
     } else {
       $('reviewBlock').innerHTML = `<p class="empty">${t('common.none')}</p>`;
     }
