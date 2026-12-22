@@ -55,10 +55,11 @@
     keys.forEach(k => { const el = $(k); if (el) el.textContent = s[k]; });
     const contactEl = $('contactText');
     if (contactEl) contactEl.textContent = s.contact;
-    ['heroImage', 'beforeImage', 'afterImage'].forEach(k => {
-      const el = $(k);
-      if (el) el.src = rawImage(s[k]);
+    $('heroImage').src = rawImage(s.heroImage);
+    examples.forEach(button => {
+      button.querySelector('img').src = rawImage(s[button.dataset.before]);
     });
+    showExample(activeExample);
     attachImageFallback();
   }
 
@@ -370,7 +371,40 @@
     }
   });
 
-  $('compareRange').addEventListener('input', e => $('compareFrame').style.setProperty('--position', `${e.target.value}%`));
+  const examples = document.querySelectorAll('.compare-options button');
+  const range = $('compareRange');
+  const frame = $('compareFrame');
+  let activeExample = examples[0];
+
+  function showExample(button) {
+    activeExample = button;
+    examples.forEach(item => item.setAttribute('aria-pressed', item === button));
+    const {example, before, after} = button.dataset;
+    const title = t(`comparison.${example}`);
+    for (const side of ['before', 'after']) {
+      const img = $(side + 'Image');
+      img.src = rawImage(data.settings[button.dataset[side]]);
+      img.alt = `${title} — ${t('comparison.' + side)}`;
+    }
+    $('compareDemo').hidden = ![before, after].some(key => data.settings[key].startsWith('assets/comparison/'));
+    range.setAttribute('aria-label', `${title} — ${t('comparison.title')}`);
+    updateDivider();
+  }
+
+  function updateDivider() {
+    const position = range.valueAsNumber;
+    frame.style.setProperty('--position', position + '%');
+    frame.querySelector('.before-tag').hidden = position < 24;
+    frame.querySelector('.after-tag').hidden = position > 76;
+    range.setAttribute('aria-valuetext', `${t('comparison.before')} ${Math.round(position)}%, ${t('comparison.after')} ${100 - Math.round(position)}%`);
+  }
+
+  examples.forEach(button => button.addEventListener('click', () => {
+    if (activeExample === button) return;
+    range.value = 50;
+    showExample(button);
+  }));
+  range.addEventListener('input', updateDivider);
 
   function renderReview() {
     const list = data.reviews;

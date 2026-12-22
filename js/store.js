@@ -14,8 +14,12 @@
       address: 'Адрес студии пока не указан',
       hours: 'Пн–Сб · 10:00–20:00 (пример)',
       contact: 'Запись через демо-форму',
-      beforeImage: 'assets/before.webp',
-      afterImage: 'assets/hero.webp',
+      beforeImage: 'assets/comparison/polish-before.webp',
+      afterImage: 'assets/comparison/polish-after.webp',
+      lightsBefore: 'assets/comparison/lights-before.webp',
+      lightsAfter: 'assets/comparison/lights-after.webp',
+      interiorBefore: 'assets/comparison/interior-before.webp',
+      interiorAfter: 'assets/comparison/interior-after.webp',
       footerText: 'Демонстрационный проект. VANTA — вымышленная студия; услуги, цены, отзывы и работы приведены для примера.',
       translations: {
         kk: {
@@ -67,7 +71,13 @@
   let memory = null;
   let sessionOnly = false;
   try { const probe=KEY+'-probe'; localStorage.setItem(probe,'1'); localStorage.removeItem(probe); } catch(e) { sessionOnly=true; }
-  function load(){ if(sessionOnly) return clone(memory || defaults); try { const value=localStorage.getItem(KEY); if(value) { const p=JSON.parse(value); return {...clone(defaults),...p,settings:{...defaults.settings,...p.settings}}; } } catch(e) {} return clone(memory || defaults); }
+  function load(){ if(sessionOnly) return clone(memory || defaults); try { const value=localStorage.getItem(KEY); if(value) { const p=JSON.parse(value);
+    // Upgrade the original demo pair without overwriting custom photos.
+    if (p.settings?.beforeImage === 'assets/before.webp' && p.settings.afterImage === 'assets/hero.webp') {
+      p.settings.beforeImage = defaults.settings.beforeImage;
+      p.settings.afterImage = defaults.settings.afterImage;
+    }
+    return {...clone(defaults),...p,settings:{...defaults.settings,...p.settings}}; } } catch(e) {} return clone(memory || defaults); }
   function save(data){ if(sessionOnly){memory=clone(data);return true;} try{localStorage.setItem(KEY,JSON.stringify(data));memory=clone(data);return true;}catch(e){return false;} }
   function reset(){return save(clone(defaults));}
   const money=n=>new Intl.NumberFormat('ru-KZ',{maximumFractionDigits:0}).format(Number(n)||0)+' ₸';
