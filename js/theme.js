@@ -15,7 +15,7 @@
       const dark = theme === 'dark';
       toggle.setAttribute('aria-pressed', String(dark));
       toggle.title = dark ? 'Включить светлую тему' : 'Включить тёмную тему';
-      meta.content = dark && !document.getElementById('siteView').hidden ? '#191a18' : '#f5f2ec';
+      meta.content = dark && !document.getElementById('siteView').hidden ? '#0d0d0d' : '#f5f2ec';
     }
     toggle.addEventListener('click', () => {
       theme = theme === 'dark' ? 'light' : 'dark';
