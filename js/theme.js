@@ -14,7 +14,8 @@
     function sync() {
       const dark = theme === 'dark';
       toggle.setAttribute('aria-pressed', String(dark));
-      toggle.title = dark ? 'Включить светлую тему' : 'Включить тёмную тему';
+      toggle.setAttribute('aria-label', I18n.t('nav.dark'));
+      toggle.title = I18n.t(dark ? 'nav.enableLight' : 'nav.enableDark');
       meta.content = dark && !document.getElementById('siteView').hidden ? '#0d0d0d' : '#f5f2ec';
     }
     toggle.addEventListener('click', () => {
@@ -26,6 +27,7 @@
       clearTimeout(transitionTimer);
       transitionTimer = setTimeout(() => root.classList.remove('theme-changing'), 320);
     });
+    window.addEventListener('vanta:langchange', sync);
     window.addEventListener('vanta:site', sync);
     window.addEventListener('vanta:admin', sync);
     sync();

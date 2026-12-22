@@ -14,7 +14,6 @@
 
   const vehicleFactors = { compact: .9, sedan: 1, suv: 1.2, large: 1.4 };
   const activeServices = () => data.services.filter(s => s.active !== false);
-  const packageNow = () => data.packages.find(p => p.id === packageId) || data.packages[0];
 
   const attachImageFallback = () => document.querySelectorAll('img').forEach(img => {
     img.onerror = () => { img.onerror = null; img.src = 'assets/hero.webp'; };
@@ -97,66 +96,214 @@
     }
   });
 
-  const carSvg = `<svg viewBox="0 0 340 300" role="img" aria-label="${t('calc.carMapAria')}"><defs><linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#62665f"/><stop offset="1" stop-color="#a7aaa0"/></linearGradient></defs><g transform="translate(170 150)"><g fill="#30332f"><rect x="-68" y="-105" width="20" height="51" rx="8"/><rect x="48" y="-105" width="20" height="51" rx="8"/><rect x="-68" y="53" width="20" height="51" rx="8"/><rect x="48" y="53" width="20" height="51" rx="8"/></g><path d="M-53 -120 Q-32 -139 0 -139T53 -120Q65 -103 65 -57V86Q63 129 35 138H-35Q-63 129 -65 86V-57Q-65 -103 -53 -120Z" fill="#bfc0b7" stroke="#686b61" stroke-width="2"/><path class="zone" data-zone="bumper" d="M-53 -120Q-31 -139 0 -139T53 -120L48 -106Q0 -118 -48 -106Z"/><path class="zone" data-zone="hood" d="M-43 -105Q0 -117 43 -105L39 -62Q0 -75 -39 -62Z"/><path class="zone" data-zone="fenders" d="M-53 -118L-43 -105 -39 -62 -51 -43 -63 -57V-92Z M53 -118L43 -105 39 -62 51 -43 63 -57V-92Z"/><path fill="url(#glass)" stroke="#55594f" d="M-39 -58Q0 -71 39 -58L32 -26Q0 -32 -32 -26Z"/><path class="zone" data-zone="mirrors" d="M-52 -48Q-76 -58 -79 -39L-60 -32Z M52 -48Q76 -58 79 -39L60 -32Z"/><path class="zone" data-zone="roof" d="M-31 -22Q0 -29 31 -22V41Q0 48 -31 41Z"/><path fill="url(#glass)" stroke="#55594f" d="M-33 45Q0 52 33 45L41 78Q0 88 -41 78Z"/><path class="zone" data-zone="doors" d="M-51 -39L-36 -24 -36 44 -48 77 -57 74 -57 -35Z M51 -39L36 -24 36 44 48 77 57 74 57 -35Z"/><path class="zone" data-zone="sills" d="M-63 -34H-58V78L-64 92Z M63 -34H58V78L64 92Z"/><path class="zone" data-zone="rear" d="M-43 84Q0 94 43 84L58 89Q57 128 33 136H-33Q-57 128 -58 89Z"/><path d="M-48 -116l-5 10 18 1 2 -6zM48 -116l5 10-18 1-2 -6z" fill="#fdfaf1"/><path d="M-46 119l19 8M46 119l-19 8" stroke="#885442" stroke-width="4" stroke-linecap="round"/></g><g fill="#66685e" font-family="Arial,sans-serif" font-size="11"><text x="10" y="25">${t('calc.carFront')}</text><path d="M10 31H92L116 46" stroke="#909187" fill="none"/><text x="267" y="260">${t('calc.carRear')}</text><path d="M249 255L224 244" stroke="#909187" fill="none"/></g></svg>`;
+  // Weights are percentages of the base PPF price. Each panel has one unique ID.
+  // The default package increments are 100, 65 and 205 respectively.
+  const panels = [
+    ['bumper', 30, 160, 26, 'M76 45Q81 9 128 7H192Q239 9 244 45Q160 30 76 45Z'],
+    ['hood', 36, 160, 79, 'M96 45Q160 35 224 45L216 114Q160 99 104 114Z'],
+    ['roof', 60, 160, 192, 'M116 152Q160 145 204 152L205 230Q160 237 115 230Z'],
+    ['trunk', 40, 160, 289, 'M101 270Q160 284 219 270L223 307Q160 316 97 307Z'],
+    ['rearBumper', 45, 160, 329, 'M74 306Q160 325 246 306Q243 349 205 349H115Q77 349 74 306Z']
+  ];
+  const sides = [
+    ['fender', 13, 73, 85, 'M53 117Q53 65 75 49L92 46L100 113L85 128Z'],
+    ['mirror', 4, 31, 126, 'M51 120Q12 100 13 132Q18 144 49 134Z'],
+    ['frontDoor', 13, 70, 166, 'M51 122L86 134L91 192H48Z'],
+    ['backDoor', 13, 70, 222, 'M48 196H91L86 249L51 259Z'],
+    ['sill', 6.5, 30, 198, 'M20 151L44 143L41 251L20 259Z'],
+    ['rearFender', 30, 74, 278, 'M52 264L88 253L98 270L93 305L70 301Q55 294 52 264Z']
+  ];
+  const weights = new Map();
+  function panel([key, weight, x, y, path], side = '') {
+    const id = key + side;
+    weights.set(id, weight);
+    return `<g class="zone" data-zone="${id}" role="button" tabindex="0"
+      transform="${side === 'Right' ? 'translate(320 0) scale(-1 1)' : 'translate(0 0)'}">
+      <path class="panel" d="${path}"/>
+      <g class="marker" transform="translate(${x} ${y}) scale(${side === 'Right' ? -1 : 1} 1)">
+        <circle r="9"/><path class="plus" d="M-4 0H4M0 -4V4"/><path class="tick" d="M-4 0L-1 3L4 -3"/>
+      </g></g>`;
+  }
 
-  $('carMap').innerHTML = carSvg;
+  const map = $('carMap');
+  map.innerHTML = `<svg viewBox="0 0 320 356" role="group" aria-describedby="mapHint">
+    <defs>
+      <linearGradient id="glass" x2=".35" y2="1">
+        <stop stop-color="#252c30"/><stop offset=".55" stop-color="#657075"/><stop offset="1" stop-color="#363c3f"/>
+      </linearGradient>
+    </defs>
+    <g fill="url(#glass)" stroke="#454947" stroke-linejoin="round">
+      <path d="M93 46Q160 29 227 46L234 120V253L224 313H96L86 253V120Z" fill="var(--line)"/>
+      <path d="M104 118Q160 103 216 118L205 148Q160 140 115 148Z"/>
+      <path d="M99 122L112 154L111 230L95 256L93 192Z M221 122L208 154L209 230L225 256L227 192Z"/>
+      <path d="M115 234Q160 241 205 234L218 266Q160 280 102 266Z"/>
+    </g>
+    ${panels.map(p => panel(p)).join('')}
+    ${sides.map(p => panel(p, 'Left') + panel(p, 'Right')).join('')}
+    <g pointer-events="none" fill="none" stroke-linecap="round">
+      <path d="M83 39L104 32M237 39L216 32" stroke="#fff9e6" stroke-width="5"/>
+      <path d="M84 314L112 320M236 314L208 320" stroke="#9d3529" stroke-width="5"/>
+      <path d="M108 49L116 100M212 49L204 100M59 181H68M59 237H68M261 181H252M261 237H252" stroke="var(--ink)" opacity=".35" stroke-width="2"/>
+    </g>
+  </svg>`;
+
+  // Expand the existing admin groups before comparing or charging for coverage.
+  const pair = key => [key + 'Left', key + 'Right'];
+  const groups = {
+    fenders: pair('fender'), mirrors: pair('mirror'), sills: pair('sill'),
+    doors: [...pair('frontDoor'), ...pair('backDoor')],
+    rear: ['trunk', 'rearBumper', ...pair('rearFender')]
+  };
+  const coverage = pkg => new Set(pkg.zones.flatMap(key => groups[key] || [key]));
+  const zoneName = id => t('calc.parts.' + id);
+  let zones = new Set();
+
+  function choosePackage(pkg) {
+    packageId = pkg.id;
+    zones = coverage(pkg);
+    selected.add('ppf');
+  }
+
+  function filmFactor(pkg) {
+    if (pkg) return pkg.factor;
+    // Keep the largest fully covered package tariff, then charge only for extras.
+    let included = new Set();
+    let percent = 0;
+    for (const candidate of data.packages) {
+      const parts = coverage(candidate);
+      if (parts.size > included.size && [...parts].every(id => zones.has(id))) {
+        included = parts;
+        percent = candidate.factor * 100;
+      }
+    }
+    for (const id of zones) {
+      if (!included.has(id)) percent += weights.get(id);
+    }
+    return percent / 100;
+  }
 
   function renderCalculator() {
     const services = activeServices();
     selected = new Set([...selected].filter(id => services.some(s => s.id === id)));
+    if (packageId) zones = coverage(data.packages.find(p => p.id === packageId) || data.packages[0]);
 
-    $('calcServices').innerHTML = services.map(s => `<label class="check-row"><input type="checkbox" value="${esc(s.id)}" ${selected.has(s.id) ? 'checked' : ''}><span>${esc(s.name)}</span><span>${money(s.price)}</span></label>`).join('') || `<p class="small muted">${t('common.none')}</p>`;
-
-    const pkgBtns = data.packages.map(p => {
-      const tr = getPackageTranslation(p);
-      return `<button type="button" data-package="${esc(p.id)}" aria-pressed="${p.id === packageNow()?.id}">${esc(tr.name)}</button>`;
-    }).join('');
-    $('packageButtons').innerHTML = pkgBtns;
+    $('calcServices').innerHTML = services.map(s => `<label class="check-row"><input type="checkbox" value="${esc(s.id)}"><span>${esc(getServiceTranslation(s).name)}</span><span></span></label>`).join('') || `<p class="small muted">${t('common.none')}</p>`;
+    $('packageButtons').innerHTML = data.packages.map(p =>
+      `<button type="button" data-package="${esc(p.id)}">${esc(getPackageTranslation(p).name)}</button>`
+    ).join('');
+    map.querySelector('svg').setAttribute('aria-label', t('calc.carMapAria'));
     updateTotal();
   }
 
   function updateTotal() {
-    const p = packageNow();
-    const pkgTr = getPackageTranslation(p);
-    const ppf = activeServices().some(s => s.id === 'ppf') && selected.has('ppf');
-
-    $('carMap').querySelectorAll('[data-zone]').forEach(z => z.classList.toggle('active', ppf && p?.zones.includes(z.dataset.zone)));
-
-    $('packageButtons').querySelectorAll('button').forEach(b => {
-      b.setAttribute('aria-pressed', String(b.dataset.package === p?.id));
-      b.disabled = !activeServices().some(s => s.id === 'ppf');
+    const services = activeServices();
+    const available = services.some(s => s.id === 'ppf');
+    const ppf = available && selected.has('ppf');
+    const pkg = data.packages.find(p => p.id === packageId) || data.packages.find(p => {
+      const parts = coverage(p);
+      return parts.size === zones.size && [...parts].every(id => zones.has(id));
+    });
+    const packageInfo = pkg && getPackageTranslation(pkg);
+    const factor = vehicleFactors[$('vehicleType').value] || 1;
+    const multiplier = filmFactor(pkg);
+    const lines = [];
+    let filmPrice = 0;
+    $('calcServices').querySelectorAll('input').forEach((input, i) => {
+      const s = services[i];
+      const film = s.id === 'ppf';
+      const price = Math.round(s.price * factor * (film ? multiplier : 1) / 1000) * 1000;
+      input.checked = selected.has(s.id);
+      input.parentElement.lastElementChild.textContent = money(price);
+      if (!input.checked) return;
+      let name = getServiceTranslation(s).name;
+      let details = '';
+      if (film) {
+        filmPrice = price;
+        name += ' · ' + (packageInfo?.name || t('calc.custom'));
+        details = [...zones].map(zoneName).join(', ');
+      }
+      lines.push({ name, price, details });
     });
 
-    $('zoneDescription').textContent = ppf ? (pkgTr.description || t('calc.zoneDescDefault')) : t('calc.zoneDescDefault');
+    map.querySelectorAll('[data-zone]').forEach(el => {
+      const id = el.dataset.zone;
+      el.setAttribute('aria-label', zoneName(id));
+      el.setAttribute('aria-pressed', String(ppf && zones.has(id)));
+      el.setAttribute('aria-disabled', String(!available));
+      el.setAttribute('tabindex', available ? '0' : '-1');
+    });
+    $('packageButtons').querySelectorAll('button').forEach(b => {
+      b.setAttribute('aria-pressed', String(ppf && b.dataset.package === pkg?.id));
+      b.disabled = !available;
+    });
+    $('mapHint').textContent = t('calc.hint');
+    $('clearZones').disabled = !ppf;
+    $('zoneDescription').textContent = !available ? t('calc.unavailable') :
+      ppf ? `${t('calc.chosen')} ${zones.size} · ${money(filmPrice)}` : t('calc.zoneDescDefault');
 
-    const factor = vehicleFactors[$('vehicleType').value] || 1;
-    const lines = activeServices().filter(s => selected.has(s.id)).map(s => ({
-      name: s.id === 'ppf' ? `${s.name} · ${pkgTr.name || ''}` : s.name,
-      price: Math.round(Number(s.price) * factor * (s.id === 'ppf' ? p?.factor || 1 : 1) / 1000) * 1000
-    }));
     const total = lines.reduce((n, l) => n + l.price, 0);
     $('totalPrice').textContent = money(total);
-    $('selectedSummary').innerHTML = lines.map(l => `<div class="summary-line"><span>${esc(l.name)}</span><span>${money(l.price)}</span></div>`).join('') || `<p class="muted">${t('calc.summaryEmpty')}</p>`;
+    $('selectedSummary').innerHTML = lines.map(l => `
+      <div class="summary-line">
+        <span>${esc(l.name)}${l.details ? `<small>${esc(packageInfo?.description || l.details)}</small>` : ''}</span>
+        <span>${money(l.price)}</span>
+      </div>`).join('') || `<p class="muted">${t('calc.summaryEmpty')}</p>`;
     $('applyQuote').setAttribute('aria-disabled', String(!lines.length));
     $('applyQuote').classList.toggle('disabled', !lines.length);
     return { lines, total };
   }
 
   $('calcServices').addEventListener('change', e => {
-    if (e.target.matches('input[type=checkbox]')) {
-      if (e.target.checked) selected.add(e.target.value); else selected.delete(e.target.value);
-      updateTotal();
-    }
+    if (e.target.checked) selected.add(e.target.value); else selected.delete(e.target.value);
+    updateTotal();
   });
 
   $('packageButtons').addEventListener('click', e => {
     const b = e.target.closest('[data-package]');
     if (!b) return;
-    packageId = b.dataset.package;
-    selected.add('ppf');
-    renderCalculator();
-    $('packageButtons').querySelector(`[data-package="${CSS.escape(packageId)}"]`)?.focus();
+    choosePackage(data.packages.find(p => p.id === b.dataset.package));
+    updateTotal();
   });
+
+  function clearZones() {
+    packageId = data.packages[0].id;
+    zones = coverage(data.packages[0]);
+    selected.delete('ppf');
+  }
+
+  $('clearZones').addEventListener('click', () => {
+    clearZones();
+    updateTotal();
+  });
+
+  function togglePanel(e) {
+    const el = e.target.closest('[data-zone]');
+    if (!el || el.getAttribute('aria-disabled') === 'true') return;
+    if (e.type === 'keydown') {
+      if (!['Enter', ' '].includes(e.key)) return;
+      e.preventDefault();
+      if (e.repeat) return;
+    }
+    const id = el.dataset.zone;
+    if (!selected.has('ppf')) zones.clear();
+    if (zones.has(id)) zones.delete(id); else zones.add(id);
+    packageId = null;
+    if (zones.size) selected.add('ppf');
+    else clearZones();
+    updateTotal();
+    $('mapHint').textContent = zoneName(id) + ' · ' + t(selected.has('ppf') && zones.has(id) ? 'calc.added' : 'calc.removed');
+  }
+  map.addEventListener('click', togglePanel);
+  map.addEventListener('keydown', togglePanel);
+  for (const event of ['pointerover', 'focusin']) {
+    map.addEventListener(event, e => {
+      const el = e.target.closest('[data-zone]');
+      if (el) $('mapHint').textContent = zoneName(el.dataset.zone);
+    });
+  }
+  for (const event of ['pointerleave', 'focusout']) {
+    map.addEventListener(event, () => { $('mapHint').textContent = t('calc.hint'); });
+  }
 
   $('vehicleType').addEventListener('change', updateTotal);
 
@@ -165,7 +312,7 @@
     if (!q.lines.length) { e.preventDefault(); return; }
     quote = q;
     const form = $('booking');
-    form.elements.services.value = q.lines.map(l => l.name).join(', ');
+    form.elements.services.value = q.lines.map(l => l.details ? l.name + ' — ' + l.details : l.name).join('; ');
     form.elements.car.value = $('vehicleModel').value.trim() || $('vehicleType').selectedOptions[0].textContent;
     $('bookingQuote').hidden = false;
     $('bookingQuote').textContent = `${t('contact.quotePrefix')}${money(q.total)}`;
@@ -276,20 +423,37 @@
   });
 
   const nav = $('navlinks'), menu = $('menuToggle');
-  function closeMenu() {
-    nav.classList.remove('open');
-    menu.setAttribute('aria-expanded', 'false');
-    menu.setAttribute('aria-label', t('common.menuOpen'));
-  }
-  menu.addEventListener('click', () => {
-    const open = nav.classList.toggle('open');
+  const header = menu.closest('header');
+  function setMenu(open) {
+    nav.classList.toggle('open', open);
     menu.setAttribute('aria-expanded', String(open));
-    menu.setAttribute('aria-label', open ? t('common.menuClose') : t('common.menuOpen'));
+    menu.setAttribute('aria-label', t(open ? 'common.menuClose' : 'common.menuOpen'));
+  }
+
+  menu.addEventListener('click', e => {
+    const open = !nav.classList.contains('open');
+    setMenu(open);
+    if (open && e.detail === 0) nav.querySelector('a').focus({ preventScroll: true });
   });
-  nav.addEventListener('click', e => { if (e.target.closest('a')) closeMenu(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+  document.addEventListener('click', e => {
+    if (nav.classList.contains('open') && (!header.contains(e.target) || e.target.closest('a'))) setMenu(false);
+  });
+  header.addEventListener('focusout', e => {
+    if (e.relatedTarget && !header.contains(e.relatedTarget)) setMenu(false);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && nav.classList.contains('open')) {
+      setMenu(false);
+      menu.focus();
+    }
+  });
+  matchMedia('(max-width: 1040px)').addEventListener('change', () => setMenu(false));
 
   function render() {
+    nav.setAttribute('aria-label', t('nav.label'));
+    header.querySelector('.brand').setAttribute('aria-label', 'VANTA Detailing, ' + t('nav.home'));
+    header.querySelector('[data-lang-switcher]').setAttribute('aria-label', t('nav.language'));
+    setMenu(nav.classList.contains('open'));
     setSettings();
     renderServices();
     renderCalculator();

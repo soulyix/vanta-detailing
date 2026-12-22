@@ -41,8 +41,8 @@
       {id:'glass',name:'Защита стёкол',category:'Защита',price:25000,duration:'2–3 часа',description:'Очистка и гидрофобная обработка наружных поверхностей стёкол.',image:'assets/sedan.webp',active:true,translations:{kk:{name:'Жаңыларды қорғау',category:'Қорғау',description:'Сыртқы жаңы беттерін тазалау және гидрофобтік өңдеу.',duration:'2–3 сағат'}}}
     ],
     packages: [
-      {id:'front',name:'Фронт',factor:1,zones:['hood','bumper','fenders','mirrors'],description:'Капот, передний бампер, передние крылья и зеркала',translations:{kk:{name:'Фронт',description:'Капот, алдын ала бампер, алдын ала крило және айналар'}}},
-      {id:'extended',name:'Фронт+',factor:1.65,zones:['hood','bumper','fenders','mirrors','sills','doors'],description:'Фронт, пороги и двери',translations:{kk:{name:'Фронт+',description:'Фронт, үстелер және есіктер'}}},
+      {id:'front',name:'Фронт',factor:1,zones:['hood','bumper','fenders','mirrors'],description:'Капот, передний бампер, передние крылья и зеркала',translations:{kk:{name:'Фронт',description:'Капот, алдыңғы бампер, алдыңғы қанаттар мен айналар'}}},
+      {id:'extended',name:'Фронт+',factor:1.65,zones:['hood','bumper','fenders','mirrors','sills','doors'],description:'Фронт, пороги и двери',translations:{kk:{name:'Фронт+',description:'Фронт, табалдырықтар мен есіктер'}}},
       {id:'full',name:'Весь кузов',factor:3.7,zones:['hood','bumper','fenders','mirrors','sills','doors','roof','rear'],description:'Все окрашенные наружные панели',translations:{kk:{name:'Барлық кузов',description:'Барлық бояуланған сыртқы панелдер'}}}
     ],
     projects: [
