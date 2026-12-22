@@ -157,7 +157,7 @@
   // Weights are percentages of the base PPF price. Each panel has one unique ID.
   // The default package increments are 100, 65 and 205 respectively.
   const panels = [
-    ['bumper', 160, 26, 'M76 45Q81 9 128 7H192Q239 9 244 45Q160 30 76 45Z'],
+    ['bumper', 160, 21, 'M76 45Q81 9 128 7H192Q239 9 244 45Q160 30 76 45Z'],
     ['hood', 160, 79, 'M96 45Q160 35 224 45L216 114Q160 99 104 114Z'],
     ['roof', 160, 192, 'M116 152Q160 145 204 152L205 230Q160 237 115 230Z'],
     ['trunk', 160, 289, 'M101 270Q160 284 219 270L223 307Q160 316 97 307Z'],

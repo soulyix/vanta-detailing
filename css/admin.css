@@ -136,6 +136,7 @@ dialog[open] {animation:open .2s var(--ease)}
 #results button {width:100%;border-radius:0;height:auto;border-width:0 0 1px}
 .dialog-head button {font-size:26px;background:var(--bg)}
 .dialog-actions {position:sticky;bottom:-24px;justify-content:flex-end;margin:22px -24px -24px;padding:16px 24px;background:white;border-top:1px solid var(--line)}
+#editorDialog {scroll-padding-bottom:80px}
 #editorError {margin-right:auto;font-size:13px}
 .grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 .full {grid-column:1/-1}
@@ -170,6 +171,10 @@ input[type=file] {width:100%}
   .admin-top {height:58px}
   #adminContent {padding-top:20px}
 }
+@media(min-width:801px) {
+  /* Reserve space for the assignee in the seven-column requests table. */
+  td:nth-child(6):nth-last-child(2) {min-width:138px}
+}
 @media(max-width:800px) {
   .dashboard {grid-template-columns:1fr}
   .distribution {justify-content:center;gap:10%}
@@ -183,6 +188,7 @@ input[type=file] {width:100%}
   tbody tr td {border:0;padding:0;max-width:none}
   tbody tr td:first-child {grid-column:1/-1;padding:0 76px 0 0;align-self:center;font-size:14px;min-height:30px}
   tbody tr td:last-child {position:absolute;top:13px;right:12px;width:auto;padding:0}
+  tbody tr td:nth-last-child(2):nth-child(even) {grid-column:1/-1}
   td:not(:first-child,:last-child)::before {content:attr(data-label);display:block;color:var(--muted);font-size:12px;margin-bottom:3px}
 }
 @media(max-width:560px) {
@@ -217,4 +223,12 @@ input[type=file] {width:100%}
   .image-field {display:block}
   .image-field img {margin-bottom:12px}
   .parts div {flex-wrap:wrap;gap:8px}
+}
+@media(max-width:359px) {
+  .person img {width:46px;height:36px}
+  .person {gap:7px}
+}
+@media(max-height:420px) {
+  .dialog-actions {position:static}
+  #editorDialog {scroll-padding-bottom:0}
 }
