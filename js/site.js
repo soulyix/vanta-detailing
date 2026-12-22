@@ -6,7 +6,7 @@
 
   let data = load();
   let currentService = null;
-  let filter = 'Все';
+  let filter = '';
   let reviewIndex = 0;
   let quote = null;
   let selected = new Set(['ppf']);
@@ -15,7 +15,7 @@
   const vehicleFactors = { compact: .9, sedan: 1, suv: 1.2, large: 1.4 };
   const activeServices = () => data.services.filter(s => s.active !== false);
 
-  const attachImageFallback = () => document.querySelectorAll('img').forEach(img => {
+  const attachImageFallback = (root = document) => root.querySelectorAll('img').forEach(img => {
     img.onerror = () => { img.onerror = null; img.src = 'assets/hero.webp'; };
   });
 
@@ -33,8 +33,7 @@
 
   function getProjectTranslation(proj) {
     const lang = window.I18n?.currentLang ?? 'ru';
-    if (lang === 'kk' && proj.translations?.kk) return proj.translations.kk;
-    return { name: proj.name, category: proj.category, service: proj.service, description: proj.description };
+    return { ...proj, ...proj.translations?.[lang] };
   }
 
   function getReviewTranslation(rev) {
@@ -319,49 +318,103 @@
     $('bookingQuote').textContent = `${t('contact.quotePrefix')}${money(q.total)}`;
   });
 
+  const filters = $('workFilters');
+  const grid = $('workGrid');
+  const dlg = $('projectDialog');
+
   function renderWorks() {
-    const categories = [t('works.filterAll'), ...new Set(data.projects.map(p => {
-      const tr = getProjectTranslation(p);
-      return tr.category;
-    }))];
-    if (!categories.includes(filter)) filter = t('works.filterAll');
-
-    $('workFilters').innerHTML = categories.map(c => `<button class="filter-btn" data-filter="${esc(c)}" aria-pressed="${c === filter}">${esc(c)}</button>`).join('');
-
-    const list = data.projects.filter(p => {
-      const tr = getProjectTranslation(p);
-      return filter === t('works.filterAll') || tr.category === filter;
-    });
-
-    $('workGrid').innerHTML = list.map(p => {
-      const tr = getProjectTranslation(p);
-      return `<button class="work-card" data-project="${esc(p.id)}"><div class="work-image"><img src="${image(p.image)}" alt="${t('common.demo')}: ${esc(tr.name)}" loading="lazy"></div><div class="work-info"><span class="work-name">${esc(tr.name)}</span><span class="muted">${esc(tr.service)}</span><span class="work-arrow" aria-hidden="true">↗</span></div></button>`;
-    }).join('') || `<p>${t('common.none')}</p>`;
-    attachImageFallback();
+    const categories = new Map([['', { label: t('works.filterAll'), count: data.projects.length }]]);
+    for (const project of data.projects) {
+      const key = project.category;
+      if (!key) continue;
+      if (!categories.has(key)) categories.set(key, { label: getProjectTranslation(project).category, count: 0 });
+      categories.get(key).count++;
+    }
+    if (!categories.has(filter)) filter = '';
+    filters.setAttribute('aria-label', t('works.filters'));
+    filters.innerHTML = Array.from(categories, ([key, {label, count}]) =>
+      `<button class="filter-btn" data-filter="${esc(key)}" aria-pressed="${key === filter}">${esc(label)} <span>${count}</span></button>`
+    ).join('');
+    dlg.querySelector('[data-close]').setAttribute('aria-label', t('common.close'));
+    renderCards();
   }
 
-  $('workFilters').addEventListener('click', e => {
-    const b = e.target.closest('[data-filter]');
-    if (b) {
-      filter = b.dataset.filter;
-      renderWorks();
-      [...$('workFilters').children].find(x => x.dataset.filter === filter)?.focus();
+  function renderCards() {
+    const list = data.projects.filter(p => !filter || p.category === filter);
+    grid.innerHTML = list.map(p => {
+      const tr = getProjectTranslation(p);
+      return `<button class="work-card" data-project="${esc(p.id)}" aria-haspopup="dialog">
+        <span class="work-image"><img src="${image(p.image)}" alt="" loading="lazy" decoding="async"></span>
+        <span class="work-info">
+          <span class="work-name">${esc(tr.name)}</span>
+          <span class="work-service">${esc(tr.service)}</span>
+          <span class="work-arrow" aria-hidden="true">↗</span>
+        </span>
+      </button>`;
+    }).join('');
+    attachImageFallback(grid);
+  }
+
+  filters.addEventListener('click', e => {
+    const button = e.target.closest('[data-filter]');
+    if (!button || button.dataset.filter === filter) return;
+    filter = button.dataset.filter;
+    for (const item of filters.children) item.setAttribute('aria-pressed', item === button);
+    renderCards();
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      [...grid.children].forEach((card, i) => card.animate(
+        [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 360, delay: Math.min(i, 6) * 45, easing: 'ease-out', fill: 'backwards' }
+      ));
     }
   });
 
-  const dlg = $('projectDialog');
-  $('workGrid').addEventListener('click', e => {
-    const b = e.target.closest('[data-project]');
-    if (!b) return;
-    const p = data.projects.find(x => x.id === b.dataset.project);
+  grid.addEventListener('click', e => {
+    const button = e.target.closest('[data-project]');
+    if (!button) return;
+    const p = data.projects.find(x => x.id === button.dataset.project);
     if (!p) return;
     const tr = getProjectTranslation(p);
-    $('projectContent').innerHTML = `<img src="${image(p.image)}" alt="${esc(tr.name)} — ${t('common.demo')}"><h3>${esc(tr.name)}</h3><p class="small muted">${esc(tr.service)} / ${t('common.demo')}</p><p>${esc(tr.description)}</p><button class="btn primary" data-project-book>${t('works.discussBtn')}</button>`;
-    attachImageFallback();
+    const photos = [p.image, p.detail].filter(Boolean);
+    $('projectContent').innerHTML = `
+      <div class="project-photos">
+        ${photos.map((src, i) => `<img src="${image(src)}" alt="${esc(tr.name)} · ${t('works.photo')} ${i+1}" ${i ? 'hidden' : ''}>`).join('')}
+        ${photos.length > 1 ? `<div class="photo-nav">
+          <button data-step="-1" aria-label="${t('works.prev')}">←</button>
+          <span aria-live="polite">1 / ${photos.length}</span>
+          <button data-step="1" aria-label="${t('works.next')}">→</button>
+        </div>` : ''}
+      </div>
+      <div class="project-copy">
+        <h3 id="projectTitle">${esc(tr.name)}</h3>
+        <strong>${esc(tr.service)}</strong>
+        <p>${esc(tr.description)}</p>
+        ${tr.duration ? `<div class="project-duration">${t('works.duration')} <b>${esc(tr.duration)}</b></div>` : ''}
+        <button class="btn primary" data-project-book>${t('works.discussBtn')}</button>
+      </div>`;
+    attachImageFallback(dlg);
     dlg.showModal();
+    dlg.scrollTop = 0;
+  });
+
+  function changePhoto(step) {
+    const photos = dlg.querySelectorAll('.project-photos img');
+    if (photos.length < 2) return;
+    const current = [...photos].findIndex(photo => !photo.hidden);
+    const next = (current + step + photos.length) % photos.length;
+    photos[current].hidden = true;
+    photos[next].hidden = false;
+    dlg.querySelector('.photo-nav span').textContent = `${next + 1} / ${photos.length}`;
+  }
+
+  dlg.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft') changePhoto(-1);
+    if (e.key === 'ArrowRight') changePhoto(1);
   });
 
   dlg.addEventListener('click', e => {
+    const step = e.target.closest('[data-step]');
+    if (step) changePhoto(Number(step.dataset.step));
     if (e.target === dlg || e.target.closest('[data-close]')) dlg.close();
     if (e.target.closest('[data-project-book]')) {
       const name = $('projectContent').querySelector('h3').textContent;
