@@ -18,10 +18,6 @@
     if (previous !== undefined || isAdmin) window.scrollTo({top: 0, behavior: 'instant'});
     previous = isAdmin;
   }
-  if (Vanta.sessionOnly) {
-    const notice = admin.querySelector('.notice p');
-    notice.append(' Браузер заблокировал localStorage: изменения сохраняются только до закрытия страницы.');
-  }
   window.addEventListener('hashchange', route);
   route();
 })();

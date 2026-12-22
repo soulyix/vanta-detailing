@@ -45,6 +45,7 @@ const icons={
   wallet:'<rect x="3" y="6" width="18" height="15" rx="3"/><path d="M3 10V6q0-3 3-3h11v3m4 5h-6v5h6"/>'
 };
 const icon = key => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[key]}</svg>`;
+$('storageWarning').hidden = !Vanta.sessionOnly;
 view.querySelectorAll('[data-icon]').forEach(el => el.innerHTML = icon(el.dataset.icon));
 view.querySelector('.profile button').innerHTML = icon('logout');
 function localizeNav() {
@@ -168,7 +169,7 @@ function overview() {
       <section class="panel breakdown">
         <h2>${tr('Заявки по статусам','Өтінімдер мәртебесі')}</h2>
         <div class="distribution">
-          <button class="ring" data-status="" style="background:conic-gradient(${stops.join(',') || '#e7e9ed 0deg 360deg'})"><span><b>${list.length}</b>${tr('Всего','Барлығы')}</span></button>
+          <button class="ring" data-status="" style="background:conic-gradient(${stops.join(',') || 'var(--line) 0deg 360deg'})"><span><b>${list.length}</b>${tr('Всего','Барлығы')}</span></button>
           <div class="legend">${legend}</div>
         </div>
       </section>

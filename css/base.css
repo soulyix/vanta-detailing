@@ -221,6 +221,36 @@ strong {
   background: var(--raised);
 }
 
+.theme-toggle {
+  display: inline-grid;
+  position: relative;
+  flex: 0 0 44px;
+  overflow: hidden;
+}
+
+.theme-toggle svg {
+  grid-area: 1 / 1;
+  width: 20px;
+  height: 20px;
+  transition: opacity .22s var(--ease), transform .28s var(--ease);
+  pointer-events: none;
+}
+
+.theme-toggle .theme-sun {
+  opacity: 0;
+  transform: rotate(-45deg) scale(.65);
+}
+
+:root[data-theme="dark"] .theme-toggle .theme-moon {
+  opacity: 0;
+  transform: rotate(45deg) scale(.65);
+}
+
+:root[data-theme="dark"] .theme-toggle .theme-sun {
+  opacity: 1;
+  transform: rotate(0) scale(1);
+}
+
 .brand {
   display: inline-flex;
   align-items: center;

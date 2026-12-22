@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="VANTA Detailing - сайт студии автомобильного ухода в Алматы. Каталог, расчёт стоимости и запись."><meta name="theme-color" content="#f5f2ec"><title>VANTA Detailing</title><link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><script src="js/theme.js"></script><link rel="stylesheet" href="css/base.css"><link id="siteStyles" rel="stylesheet" href="css/site.css"><link id="adminStyles" rel="stylesheet" href="css/admin.css" media="not all"><script defer src="js/i18n.js"></script><script defer src="js/store.js"></script><script defer src="js/site.js"></script><script defer src="js/admin.js"></script><script defer src="js/router.js"></script></head>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="VANTA Detailing - сайт студии автомобильного ухода в Алматы. Каталог, расчёт стоимости и запись."><meta name="theme-color" content="#0d0d0d"><title>VANTA Detailing</title><link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><script src="js/theme.js"></script><link rel="stylesheet" href="css/base.css"><link id="siteStyles" rel="stylesheet" href="css/site.css"><link id="adminStyles" rel="stylesheet" href="css/admin.css" media="not all"><script defer src="js/i18n.js"></script><script defer src="js/store.js"></script><script defer src="js/site.js"></script><script defer src="js/admin.js"></script><script defer src="js/router.js"></script></head>
 <body><div id="siteView"><a class="skip" href="#main" data-i18n="common.skip">К содержимому</a>
 <header class="header">
   <div class="shell nav">
@@ -15,7 +15,7 @@
     </nav>
     <div class="nav-right">
       <div class="lang-switcher" data-lang-switcher role="group" aria-label="Выбор языка"></div>
-      <button type="button" class="icon-btn theme-toggle" id="themeToggle" aria-label="Тёмная тема" aria-pressed="false" title="Включить тёмную тему"><svg class="theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 13.3A9 9 0 0 1 10.7 3.1a9 9 0 1 0 10.2 10.2Z"/></svg><svg class="theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42M6.35 17.65l-1.42 1.42"/></svg></button>
+      <button type="button" class="icon-btn theme-toggle" id="themeToggle" aria-label="Тёмная тема" aria-pressed="true" title="Включить светлую тему"><svg class="theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 13.3A9 9 0 0 1 10.7 3.1a9 9 0 1 0 10.2 10.2Z"/></svg><svg class="theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42M6.35 17.65l-1.42 1.42"/></svg></button>
       <a href="#booking" class="btn primary nav-cta"><span data-i18n="nav.book">Записаться</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
       <button class="menu-btn" id="menuToggle" aria-expanded="false" aria-controls="navlinks" aria-label="Открыть меню"><span></span><span></span></button>
     </div>
@@ -117,4 +117,49 @@
 <button class="btn primary" data-i18n="common.close"></button>
 </dialog></div></div></section></main>
 <footer class="footer"><div class="shell footer-inner"><a class="brand" href="#top">VANTA<span class="brand-sub">Detailing studio</span></a><p id="footerText" data-i18n="footer.text">VANTA — вымышленная студия. Услуги, цены, отзывы и проекты приведены для примера.</p><a href="#admin" class="text-link" data-i18n="footer.adminLink">Демо-админка ↗</a><a href="#top" class="text-link" data-i18n="footer.topLink">Наверх ↑</a></div></footer>
-<dialog id="projectDialog" class="project-dialog" aria-labelledby="projectTitle"><div class="dialog-head"><span data-i18n="works.projectDialogTitle">Демонстрационный проект</span><button class="icon-btn" data-close aria-label="Закрыть">×</button></div><div id="projectContent"></div></dialog><div class="toast" id="toast" role="status" hidden></div></div><div id="adminView" hidden><a class="skip" href="#adminMain" data-i18n="common.skip">К содержимому</a><div class="admin-shell"><aside class="sidebar"><a href="#top" class="brand"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M1 5h8l8 19L25 5h8L20 32h-6z" fill="currentColor"/><path d="M13 5h8l-4 9z" fill="currentColor"/></svg><span>VANTA<span class="brand-sub" data-i18n="admin.brand">Studio management</span></span></a><div class="admin-nav-label" data-i18n="admin.workspace">Рабочее пространство</div><nav id="adminNav" aria-label="Разделы панели"><button data-tab="overview" aria-current="page"><span data-icon="overview"></span><span data-i18n="admin.tabs.overview">Обзор</span></button><button data-tab="requests"><span data-icon="requests"></span><span data-i18n="admin.tabs.requests">Заявки</span> <span class="nav-count" id="navCount"></span></button><button data-tab="services"><span data-icon="services"></span><span data-i18n="admin.tabs.services">Услуги и цены</span></button><button data-tab="projects"><span data-icon="projects"></span><span data-i18n="admin.tabs.projects">Портфолио</span></button><button data-tab="reviews"><span data-icon="reviews"></span><span data-i18n="admin.tabs.reviews">Отзывы</span></button><button data-tab="faqs"><span data-icon="faqs"></span><span data-i18n="admin.tabs.faqs">FAQ</span></button><button data-tab="settings"><span data-icon="settings"></span><span data-i18n="admin.tabs.settings">Контент сайта</span></button></nav><div class="sidebar-bottom"><a class="site-return" href="#top" data-i18n="admin.siteLink">Открыть сайт ↗</a><div class="local-indicator"><span></span> <span data-i18n="admin.localLabel">Локальная демо-панель</span></div></div></aside><main id="adminMain" class="admin-main"><header class="admin-top"><div><span class="admin-breadcrumb" data-i18n="admin.breadcrumb">VANTA / Управление</span><h1 id="pageTitle" data-i18n="admin.pageTitle">Обзор</h1></div><a href="#top" class="btn secondary" data-i18n="admin.siteLink">На сайт ↗</a></header><div class="notice"><span class="notice-mark">i</span><p><strong data-i18n="admin.noticeTitle">Демонстрационный режим.</strong> <span data-i18n="admin.noticeText">Нет авторизации, сервера и отправки заявок. Данные хранятся в localStorage этого браузера. Не вводите персональные данные.</span></p></div><div id="adminContent"></div></main></div><dialog id="editorDialog"><div class="dialog-head"><h2 id="editorTitle" data-i18n="admin.editor.title">Редактирование</h2><button class="icon-btn" data-close aria-label="Закрыть">×</button></div><form id="editorForm"></form></dialog><dialog id="confirmDialog"><div class="dialog-head"><h2 id="confirmTitle" data-i18n="admin.editor.confirmDelete">Подтвердите действие</h2><button class="icon-btn" data-cancel aria-label="Закрыть">×</button></div><p id="confirmText"></p><div class="dialog-actions"><button class="btn secondary" data-cancel data-i18n="common.cancel">Отмена</button><button class="btn primary" id="confirmAction" data-i18n="common.confirm">Подтвердить</button></div></dialog><div class="toast" id="adminToast" role="status" hidden></div></div></body></html>
+<dialog id="projectDialog" class="project-dialog" aria-labelledby="projectTitle"><div class="dialog-head"><span data-i18n="works.projectDialogTitle">Демонстрационный проект</span><button class="icon-btn" data-close aria-label="Закрыть">×</button></div><div id="projectContent"></div></dialog><div class="toast" id="toast" role="status" hidden></div></div>
+<div id="adminView" lang="ru" hidden>
+  <a class="skip" href="#adminMain"><span data-kk="Мазмұнға">К содержимому</span></a>
+  <div class="admin-shell">
+    <aside class="sidebar">
+      <a href="#admin" class="wordmark" data-go="overview">
+        <svg viewBox="0 0 34 34" aria-hidden="true"><path d="M1 5h8l8 19L25 5h8L20 32h-6zM13 5h8l-4 9z" fill="currentColor"/></svg>VANTA
+      </a>
+      <button id="menuAdmin" aria-controls="adminNav" aria-expanded="false"><span data-kk="Мәзір ☰">Меню ☰</span></button>
+      <nav id="adminNav" aria-label="Разделы панели"></nav>
+      <div class="profile">
+        <span class="avatar">АД</span><div><b><span data-kk="Әкімші">Администратор</span></b><small><span data-kk="Демо-кіру">Демо-авторизация</span></small></div>
+        <button data-logout aria-label="Выйти" title="Выйти"></button>
+      </div>
+    </aside>
+    <main id="adminMain">
+      <header class="admin-top">
+        <button id="globalSearch" aria-label="Поиск по панели"><span data-icon="search"></span><span data-kk="Панельден іздеу">Поиск по панели</span><kbd>Ctrl K</kbd></button>
+        <button id="adminLang" type="button"></button>
+        <button data-demo><i></i><span>Демо<span>-режим</span></span></button>
+        <a href="#top"><span data-kk="Сайтқа">На сайт </span><span data-icon="external"></span></a>
+      </header>
+      <div id="adminContent"></div>
+    </main>
+  </div>
+  <dialog id="editorDialog" aria-labelledby="editorTitle">
+    <div class="dialog-head"><h2 id="editorTitle"></h2><button data-close aria-label="Закрыть">×</button></div>
+    <form id="editorForm"></form>
+  </dialog>
+  <dialog id="confirmDialog" aria-labelledby="confirmTitle">
+    <div class="dialog-head"><h2 id="confirmTitle"></h2><button data-close aria-label="Закрыть">×</button></div>
+    <p id="confirmText"></p>
+    <div class="dialog-actions"><button class="control" data-close><span data-kk="Бас тарту">Отмена</span></button><button class="control solid" id="confirmAction"><span data-kk="Растау">Подтвердить</span></button></div>
+  </dialog>
+  <dialog id="demoInfo" aria-labelledby="demoTitle" class="notice">
+    <div class="dialog-head"><h2 id="demoTitle"><span data-kk="Демонстрациялық панель">Демонстрационная панель</span></h2><button data-close aria-label="Закрыть">×</button></div>
+    <p><span data-kk="Жеке бас тексерілмейді. Панель осы браузерді пайдаланатын кез келген адамға ашық. Деректер серверге жіберілмейді. Ойдан шығарылған деректерді ғана қолданыңыз.">Вход условный, без проверки личности. Любой пользователь этого браузера может открыть панель. Данные хранятся локально, без сервера. Используйте только вымышленные данные.</span></p>
+    <p id="storageWarning" hidden data-kk="Браузер localStorage қоймасын бұғаттады. Өзгерістер бет жабылғанға дейін ғана сақталады.">Браузер заблокировал localStorage. Изменения сохраняются только до закрытия страницы.</p>
+    <div class="dialog-actions"><button class="control" data-logout><span data-kk="Демодан шығу">Выйти из демо</span></button></div>
+  </dialog>
+  <dialog id="finder" aria-label="Поиск по панели">
+    <div class="dialog-head"><input type="search" id="findAll" placeholder="Раздел, клиент, услуга…" aria-label="Поиск" autofocus><button data-close aria-label="Закрыть">×</button></div>
+    <div id="results"></div>
+  </dialog>
+  <div class="toast" id="adminToast" role="status" hidden></div>
+</div></body></html>
