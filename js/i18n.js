@@ -705,9 +705,9 @@
     return true;
   }
 
-  function t(path) {
+  function t(path, lang = currentLang) {
     const keys = path.split('.');
-    let obj = translations[currentLang];
+    let obj = translations[lang];
     for (const key of keys) {
       if (obj && typeof obj === 'object' && key in obj) {
         obj = obj[key];

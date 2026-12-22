@@ -2,7 +2,35 @@
 (() => {
   const KEY = 'vanta-detailing-v1';
   const projectsVersion = 2;
+  const pair = key => [key + 'Left', key + 'Right'];
+  const groups = {
+    fenders: pair('fender'), mirrors: pair('mirror'), sills: pair('sill'),
+    doors: [...pair('frontDoor'), ...pair('backDoor')],
+    rear: ['trunk', 'rearBumper', ...pair('rearFender')]
+  };
+  const coverage = pkg => new Set(pkg.zones.flatMap(key => groups[key] || [key]));
   const defaults = {
+    employees: [],
+    vehicleFactors: { compact: .9, sedan: 1, suv: 1.2, large: 1.4 },
+    zoneWeights: {
+      bumper: 30,
+      hood: 36,
+      roof: 60,
+      trunk: 40,
+      rearBumper: 45,
+      fenderLeft: 13,
+      fenderRight: 13,
+      mirrorLeft: 4,
+      mirrorRight: 4,
+      frontDoorLeft: 13,
+      frontDoorRight: 13,
+      backDoorLeft: 13,
+      backDoorRight: 13,
+      sillLeft: 6.5,
+      sillRight: 6.5,
+      rearFenderLeft: 30,
+      rearFenderRight: 30
+    },
     projectsVersion,
     settings: {
       heroTitle: 'Кузов, который\nловит свет',
@@ -176,5 +204,5 @@
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const rawImage=s=>{const v=String(s||'');return /^(assets\/[\w./-]+\.(webp|jpg|jpeg|png|svg)|https:\/\/[^\s]+|data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+)$/i.test(v)?v:'assets/hero.webp';};
   const image=s=>esc(rawImage(s));
-  window.Vanta={KEY,sessionOnly,load,save,reset,money,uid,esc,image,rawImage,defaults:clone(defaults)};
+  window.Vanta={coverage,KEY,sessionOnly,load,save,reset,money,uid,esc,image,rawImage,defaults:clone(defaults)};
 })();

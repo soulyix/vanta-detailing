@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const {load, save, money, esc, image, rawImage, uid, KEY} = Vanta;
+  const {coverage, load, save, money, esc, image, rawImage, uid, KEY} = Vanta;
   const $ = id => document.getElementById(id);
   const t = (path) => window.I18n?.t?.(path) ?? path;
 
@@ -68,44 +68,23 @@
   let selected = new Set(['ppf']);
   let packageId = 'front';
 
-  const vehicleFactors = { compact: .9, sedan: 1, suv: 1.2, large: 1.4 };
   const activeServices = () => data.services.filter(s => s.active !== false);
 
   const attachImageFallback = (root = document) => root.querySelectorAll('img').forEach(img => {
     img.onerror = () => { img.onerror = null; img.src = 'assets/hero.webp'; };
   });
 
-  function getServiceTranslation(svc) {
-    const lang = window.I18n?.currentLang ?? 'ru';
-    if (lang === 'kk' && svc.translations?.kk) return svc.translations.kk;
-    return { name: svc.name, category: svc.category, description: svc.description, duration: svc.duration };
-  }
-
-  function getPackageTranslation(pkg) {
-    const lang = window.I18n?.currentLang ?? 'ru';
-    if (lang === 'kk' && pkg.translations?.kk) return pkg.translations.kk;
-    return { name: pkg.name, description: pkg.description };
-  }
-
-  function getProjectTranslation(proj) {
-    const lang = window.I18n?.currentLang ?? 'ru';
-    return { ...proj, ...proj.translations?.[lang] };
-  }
-
-  function getReviewTranslation(rev) {
-    const lang = window.I18n?.currentLang ?? 'ru';
-    if (lang === 'kk' && rev.translations?.kk) return rev.translations.kk;
-    return { name: rev.name, car: rev.car, text: rev.text };
-  }
-
-  function getFaqTranslation(faq) {
-    const lang = window.I18n?.currentLang ?? 'ru';
-    if (lang === 'kk' && faq.translations?.kk) return faq.translations.kk;
-    return { q: faq.q, a: faq.a };
+  function localized(record) {
+    return { ...record, ...record.translations?.[I18n.currentLang] };
   }
 
   function setSettings() {
-    const s = data.settings;
+    const s = localized(data.settings);
+    for (const el of document.querySelectorAll('#siteView [data-i18n]')) {
+      const key = el.dataset.i18n;
+      if (key.includes('.') && typeof s[key] === 'string') el.textContent = s[key];
+    }
+    document.querySelector('.studio-photo img').src = rawImage(s.studioImage || 'assets/polish.webp');
     const keys = ['heroTitle', 'heroText', 'aboutTitle', 'aboutText', 'experience', 'experienceLabel', 'city', 'address', 'hours', 'footerText'];
     keys.forEach(k => { const el = $(k); if (el) el.textContent = s[k]; });
     const contactEl = $('contactText');
@@ -124,7 +103,7 @@
     const s = services.find(x => x.id === currentService);
 
     $('serviceList').innerHTML = services.map((x, i) => {
-      const tr = getServiceTranslation(x);
+      const tr = localized(x);
       return `<div class="service-item"><button class="service-toggle" data-service="${esc(x.id)}" aria-expanded="${x.id === currentService}" aria-controls="service-${esc(x.id)}"><span class="service-index">${String(i + 1).padStart(2, '0')}</span><span class="service-name">${esc(tr.name)}</span><span class="service-price">${t('common.startingPrice').replace('{price}', money(x.price))}</span><span aria-hidden="true">${x.id === currentService ? '−' : '+'}</span></button><div class="service-detail" id="service-${esc(x.id)}" ${x.id === currentService ? '' : 'hidden'}><p>${esc(tr.description)}</p><button class="text-link" style="background:none;padding:0" data-add="${esc(x.id)}">${t('services.addToCalc')}</button></div></div>`;
     }).join('') || `<p class="empty">${t('common.none')}</p>`;
 
@@ -140,7 +119,7 @@
     if (!visual.querySelector('img')) {
       visual.innerHTML = '<img loading="lazy"><div class="service-caption"><span></span><span></span></div>';
     }
-    const tr = getServiceTranslation(service);
+    const tr = localized(service);
     const photo = visual.querySelector('img');
     const src = rawImage(service.image);
     if (photo.getAttribute('src') !== src) photo.src = src;
@@ -178,24 +157,22 @@
   // Weights are percentages of the base PPF price. Each panel has one unique ID.
   // The default package increments are 100, 65 and 205 respectively.
   const panels = [
-    ['bumper', 30, 160, 26, 'M76 45Q81 9 128 7H192Q239 9 244 45Q160 30 76 45Z'],
-    ['hood', 36, 160, 79, 'M96 45Q160 35 224 45L216 114Q160 99 104 114Z'],
-    ['roof', 60, 160, 192, 'M116 152Q160 145 204 152L205 230Q160 237 115 230Z'],
-    ['trunk', 40, 160, 289, 'M101 270Q160 284 219 270L223 307Q160 316 97 307Z'],
-    ['rearBumper', 45, 160, 329, 'M74 306Q160 325 246 306Q243 349 205 349H115Q77 349 74 306Z']
+    ['bumper', 160, 26, 'M76 45Q81 9 128 7H192Q239 9 244 45Q160 30 76 45Z'],
+    ['hood', 160, 79, 'M96 45Q160 35 224 45L216 114Q160 99 104 114Z'],
+    ['roof', 160, 192, 'M116 152Q160 145 204 152L205 230Q160 237 115 230Z'],
+    ['trunk', 160, 289, 'M101 270Q160 284 219 270L223 307Q160 316 97 307Z'],
+    ['rearBumper', 160, 329, 'M74 306Q160 325 246 306Q243 349 205 349H115Q77 349 74 306Z']
   ];
   const sides = [
-    ['fender', 13, 73, 85, 'M53 117Q53 65 75 49L92 46L100 113L85 128Z'],
-    ['mirror', 4, 31, 126, 'M51 120Q12 100 13 132Q18 144 49 134Z'],
-    ['frontDoor', 13, 70, 166, 'M51 122L86 134L91 192H48Z'],
-    ['backDoor', 13, 70, 222, 'M48 196H91L86 249L51 259Z'],
-    ['sill', 6.5, 30, 198, 'M20 151L44 143L41 251L20 259Z'],
-    ['rearFender', 30, 74, 278, 'M52 264L88 253L98 270L93 305L70 301Q55 294 52 264Z']
+    ['fender', 73, 85, 'M53 117Q53 65 75 49L92 46L100 113L85 128Z'],
+    ['mirror', 31, 126, 'M51 120Q12 100 13 132Q18 144 49 134Z'],
+    ['frontDoor', 70, 166, 'M51 122L86 134L91 192H48Z'],
+    ['backDoor', 70, 222, 'M48 196H91L86 249L51 259Z'],
+    ['sill', 30, 198, 'M20 151L44 143L41 251L20 259Z'],
+    ['rearFender', 74, 278, 'M52 264L88 253L98 270L93 305L70 301Q55 294 52 264Z']
   ];
-  const weights = new Map();
-  function panel([key, weight, x, y, path], side = '') {
+  function panel([key, x, y, path], side = '') {
     const id = key + side;
-    weights.set(id, weight);
     return `<g class="zone" data-zone="${id}" role="button" tabindex="0"
       transform="${side === 'Right' ? 'translate(320 0) scale(-1 1)' : 'translate(0 0)'}">
       <path class="panel" d="${path}"/>
@@ -226,14 +203,6 @@
     </g>
   </svg>`;
 
-  // Expand the existing admin groups before comparing or charging for coverage.
-  const pair = key => [key + 'Left', key + 'Right'];
-  const groups = {
-    fenders: pair('fender'), mirrors: pair('mirror'), sills: pair('sill'),
-    doors: [...pair('frontDoor'), ...pair('backDoor')],
-    rear: ['trunk', 'rearBumper', ...pair('rearFender')]
-  };
-  const coverage = pkg => new Set(pkg.zones.flatMap(key => groups[key] || [key]));
   const zoneName = id => t('calc.parts.' + id);
   let zones = new Set();
 
@@ -243,20 +212,20 @@
     selected.add('ppf');
   }
 
-  function filmFactor(pkg) {
+  function filmFactor(pkg, partsSelected) {
     if (pkg) return pkg.factor;
     // Keep the largest fully covered package tariff, then charge only for extras.
     let included = new Set();
     let percent = 0;
     for (const candidate of data.packages) {
       const parts = coverage(candidate);
-      if (parts.size > included.size && [...parts].every(id => zones.has(id))) {
+      if (parts.size > included.size && [...parts].every(id => partsSelected.has(id))) {
         included = parts;
         percent = candidate.factor * 100;
       }
     }
-    for (const id of zones) {
-      if (!included.has(id)) percent += weights.get(id);
+    for (const id of partsSelected) {
+      if (!included.has(id)) percent += data.zoneWeights[id];
     }
     return percent / 100;
   }
@@ -264,44 +233,53 @@
   function renderCalculator() {
     const services = activeServices();
     selected = new Set([...selected].filter(id => services.some(s => s.id === id)));
-    if (packageId) zones = coverage(data.packages.find(p => p.id === packageId) || data.packages[0]);
+    if (packageId) {
+      const pkg = data.packages.find(p => p.id === packageId) || data.packages[0];
+      packageId = pkg.id;
+      zones = coverage(pkg);
+    }
 
-    $('calcServices').innerHTML = services.map(s => `<label class="check-row"><input type="checkbox" value="${esc(s.id)}"><span>${esc(getServiceTranslation(s).name)}</span><span></span></label>`).join('') || `<p class="small muted">${t('common.none')}</p>`;
+    $('calcServices').innerHTML = services.map(s => `<label class="check-row"><input type="checkbox" value="${esc(s.id)}"><span>${esc(localized(s).name)}</span><span></span></label>`).join('') || `<p class="small muted">${t('common.none')}</p>`;
     $('packageButtons').innerHTML = data.packages.map(p =>
-      `<button type="button" data-package="${esc(p.id)}">${esc(getPackageTranslation(p).name)}</button>`
+      `<button type="button" data-package="${esc(p.id)}">${esc(localized(p).name)}</button>`
     ).join('');
     map.querySelector('svg').setAttribute('aria-label', t('calc.carMapAria'));
     updateTotal();
+  }
+
+  // Reprice a draft with the original vehicle and panels, even after a catalog update.
+  function estimate(services, vehicle, packageKey, partsSelected) {
+    const pkg = data.packages.find(p => p.id === packageKey) || data.packages.find(p => {
+      const parts = coverage(p);
+      return parts.size === partsSelected.size && [...parts].every(id => partsSelected.has(id));
+    });
+    const packageInfo = pkg && localized(pkg);
+    const factor = data.vehicleFactors[vehicle] || 1;
+    const multiplier = filmFactor(pkg, partsSelected);
+    const lines = services.map(s => {
+      const film = s.id === 'ppf';
+      const price = Math.round(s.price * factor * (film ? multiplier : 1) / 1000) * 1000;
+      let name = localized(s).name;
+      let details = '';
+      if (film) {
+        name += ' · ' + (packageInfo?.name || t('calc.custom'));
+        details = [...(pkg ? coverage(pkg) : partsSelected)].map(zoneName).join(', ');
+      }
+      return {id:s.id, name, price, details};
+    });
+    return {pkg, packageInfo, lines};
   }
 
   function updateTotal() {
     const services = activeServices();
     const available = services.some(s => s.id === 'ppf');
     const ppf = available && selected.has('ppf');
-    const pkg = data.packages.find(p => p.id === packageId) || data.packages.find(p => {
-      const parts = coverage(p);
-      return parts.size === zones.size && [...parts].every(id => zones.has(id));
-    });
-    const packageInfo = pkg && getPackageTranslation(pkg);
-    const factor = vehicleFactors[$('vehicleType').value] || 1;
-    const multiplier = filmFactor(pkg);
-    const lines = [];
-    let filmPrice = 0;
+    const {pkg, packageInfo, lines: all} = estimate(services, $('vehicleType').value, packageId, zones);
+    const lines = all.filter(line => selected.has(line.id));
+    const filmPrice = lines.find(line => line.id === 'ppf')?.price || 0;
     $('calcServices').querySelectorAll('input').forEach((input, i) => {
-      const s = services[i];
-      const film = s.id === 'ppf';
-      const price = Math.round(s.price * factor * (film ? multiplier : 1) / 1000) * 1000;
-      input.checked = selected.has(s.id);
-      input.parentElement.lastElementChild.textContent = money(price);
-      if (!input.checked) return;
-      let name = getServiceTranslation(s).name;
-      let details = '';
-      if (film) {
-        filmPrice = price;
-        name += ' · ' + (packageInfo?.name || t('calc.custom'));
-        details = [...zones].map(zoneName).join(', ');
-      }
-      lines.push({ name, price, details });
+      input.checked = selected.has(all[i].id);
+      input.parentElement.lastElementChild.textContent = money(all[i].price);
     });
 
     map.querySelectorAll('[data-zone]').forEach(el => {
@@ -394,7 +372,7 @@
   $('applyQuote').addEventListener('click', e => {
     const q = updateTotal();
     if (!q.lines.length) { e.preventDefault(); return; }
-    quote = q;
+    quote = { vehicle: $('vehicleType').value, packageId, zones: new Set(zones) };
     choices.clear();
     selected.forEach(id => choices.add(id));
     inputs.services.value = '';
@@ -411,7 +389,7 @@
     for (const project of data.projects) {
       const key = project.category;
       if (!key) continue;
-      if (!categories.has(key)) categories.set(key, { label: getProjectTranslation(project).category, count: 0 });
+      if (!categories.has(key)) categories.set(key, { label: localized(project).category, count: 0 });
       categories.get(key).count++;
     }
     if (!categories.has(filter)) filter = '';
@@ -423,7 +401,7 @@
     if (translating) {
       for (const card of grid.children) {
         const project = data.projects.find(p => p.id === card.dataset.project);
-        const tr = getProjectTranslation(project);
+        const tr = localized(project);
         card.querySelector('.work-name').textContent = tr.name;
         card.querySelector('.work-service').textContent = tr.service;
       }
@@ -436,7 +414,7 @@
     if (reveals) for (const card of grid.children) reveals.unobserve(card);
     const list = data.projects.filter(p => !filter || p.category === filter);
     grid.innerHTML = list.map(p => {
-      const tr = getProjectTranslation(p);
+      const tr = localized(p);
       return `<button class="work-card" data-project="${esc(p.id)}" aria-haspopup="dialog">
         <span class="work-image"><img src="${image(p.image)}" alt="" loading="lazy" decoding="async"></span>
         <span class="work-info">
@@ -466,7 +444,7 @@
     if (!button) return;
     const p = data.projects.find(x => x.id === button.dataset.project);
     if (!p) return;
-    const tr = getProjectTranslation(p);
+    const tr = localized(p);
     const photos = [p.image, p.detail].filter(Boolean);
     $('projectContent').innerHTML = `
       <div class="project-photos">
@@ -558,7 +536,7 @@
     reviewIndex = list.length ? (reviewIndex + list.length) % list.length : 0;
     const r = list[reviewIndex];
     if (r) {
-      const tr = getReviewTranslation(r);
+      const tr = localized(r);
       const stars = '★'.repeat(Math.min(5, Math.max(0, Number(r.rating) || 0))) + '☆'.repeat(5 - Math.min(5, Math.max(0, Number(r.rating) || 0)));
       $('reviewBlock').innerHTML = `<div class="review-stars" aria-label="${t('common.rating').replace('{score}', Number(r.rating))}">${stars}</div><p class="review-quote">«${esc(tr.text)}»</p><div class="review-person">${esc(tr.name)} <span class="muted">/ ${esc(tr.car)} · ${t('common.demo')}</span></div>`;
     } else {
@@ -580,7 +558,7 @@
 
   function renderFaq() {
     $('faqList').innerHTML = data.faqs.map(f => {
-      const tr = getFaqTranslation(f);
+      const tr = localized(f);
       return `<details><summary>${esc(tr.q)}</summary><p>${esc(tr.a)}</p></details>`;
     }).join('') || `<p class="empty">${t('common.none')}</p>`;
   }
@@ -688,7 +666,7 @@
 
   function bookingTotal() {
     const services = activeServices().filter(s => choices.has(s.id));
-    const lines = quote?.lines || services.map(s => ({name: getServiceTranslation(s).name, price: Number(s.price)}));
+    const lines = quote ? estimate(services, quote.vehicle, quote.packageId, quote.zones).lines : services.map(s => ({name: localized(s).name, price: Number(s.price)}));
     const extra = inputs.services.value.trim();
     const total = extra || !lines.length ? null : lines.reduce((sum, line) => sum + line.price, 0);
     const names = lines.map(l => l.details ? l.name + ' — ' + l.details : l.name);
@@ -709,12 +687,11 @@
     for (const id of choices) {
       if (!services.some(s => s.id === id)) {
         choices.delete(id);
-        quote = null;
       }
     }
     $('bookingOptions').innerHTML = services.map(s => `<label>
       <input type="checkbox" value="${esc(s.id)}" ${choices.has(s.id) ? 'checked' : ''}>
-      <span>${esc(getServiceTranslation(s).name)}</span></label>`).join('');
+      <span>${esc(localized(s).name)}</span></label>`).join('');
     for (const key of requiredFields) {
       if ((key === 'date' ? dateButton : inputs[key]).getAttribute('aria-invalid') === 'true') validateField(inputs[key]);
     }
@@ -797,7 +774,6 @@
     header.querySelector('.brand').setAttribute('aria-label', 'VANTA Detailing, ' + t('nav.home'));
     header.querySelector('[data-lang-switcher]').setAttribute('aria-label', t('nav.language'));
     setMenu(nav.classList.contains('open'));
-    setSettings();
     renderServices();
     renderCalculator();
     renderBooking();
@@ -805,7 +781,7 @@
     renderReview();
     if (translating && data.faqs.length) {
       $('faqList').querySelectorAll('details').forEach((item, i) => {
-        const tr = getFaqTranslation(data.faqs[i]);
+        const tr = localized(data.faqs[i]);
         item.querySelector('summary').textContent = tr.q;
         item.querySelector('p').textContent = tr.a;
       });
@@ -813,11 +789,19 @@
       renderFaq();
     }
     window.I18n?.translatePage?.();
+    setSettings();
   }
 
-  window.addEventListener('storage', e => { if (e.key === KEY || e.key === null) { data = load(); render(); } });
-  window.addEventListener('pageshow', e => { if (e.persisted) { data = load(); render(); } });
-  window.addEventListener('vanta:site', () => { data = load(); render(); });
+  function refreshSite() {
+    const fresh = load();
+    if (dlg.open && JSON.stringify(data.projects) !== JSON.stringify(fresh.projects)) dlg.close();
+    data = fresh;
+    render();
+  }
+
+  window.addEventListener('storage', e => { if (e.key === KEY || e.key === null) { refreshSite(); } });
+  window.addEventListener('pageshow', e => { if (e.persisted) { refreshSite(); } });
+  window.addEventListener('vanta:site', () => { refreshSite(); });
   window.addEventListener('vanta:langchange', () => {
     const photos = Array.from(document.querySelectorAll('.hero-figure, .studio-photo, .service-visual, .work-image, .compare-frame'));
     const positions = photos.map(el => el.getBoundingClientRect());
